@@ -1,5 +1,7 @@
 "use client";
 
+import { LockedHint } from "./upgrade-hint";
+import type { UpgradeInfo } from "@/lib/plan";
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -133,7 +135,7 @@ function Row({
   );
 }
 
-export function ProductsManager({ products: initial, categories, limit, categoryLimit }: { products: Product[]; categories: Category[]; limit: number; categoryLimit: number }) {
+export function ProductsManager({ products: initial, categories, limit, categoryLimit, upgrade }: { products: Product[]; categories: Category[]; limit: number; categoryLimit: number; upgrade: UpgradeInfo | null }) {
   const router = useRouter();
   const [products, setProducts] = React.useState(initial);
   const [catsOpen, setCatsOpen] = React.useState(false);
@@ -263,9 +265,14 @@ export function ProductsManager({ products: initial, categories, limit, category
             Categorías
           </Button>
           {atLimit ? (
-            <Button disabled className="hidden sm:inline-flex">
+            <LockedHint
+              align="end"
+              showPlansLink={!!upgrade}
+              className="hidden h-12 rounded-xl bg-cloud px-5 sm:inline-flex"
+              message={upgrade ? `Llegaste a ${limit} productos. Mejora a ${upgrade.name} para tener hasta ${upgrade.products}.` : `Llegaste al máximo de ${limit} productos. Escríbenos a space@amoxtli.tech si necesitas más.`}
+            >
               Llegaste al máximo
-            </Button>
+            </LockedHint>
           ) : (
             <Button asChild className="hidden sm:inline-flex">
               <Link href="/app/productos/nuevo">
@@ -279,7 +286,14 @@ export function ProductsManager({ products: initial, categories, limit, category
 
       {atLimit && (
         <p className="mb-4 rounded-xl bg-[#FEF3E2] px-4 py-3 text-sm text-[#7C2D12]">
-          Tienes {limit} productos, el máximo de tu plan. Borra o reemplaza uno para subir otro, o cambia de plan en Mi cuenta.
+          Tienes {limit} productos, el máximo de tu plan. Borra o reemplaza uno para subir otro
+          {upgrade ? (
+            <>
+              , o <Link href="/app/cuenta" className="font-medium underline underline-offset-2">mejora a {upgrade.name}</Link> para tener hasta {upgrade.products}.
+            </>
+          ) : (
+            "."
+          )}
         </p>
       )}
 
@@ -411,7 +425,7 @@ export function ProductsManager({ products: initial, categories, limit, category
       />
       {sheetsSeen.current.stock && <StockSheet product={stockFor ? products.find((x) => x.id === stockFor.id) ?? stockFor : null} open={stockOpen} onOpenChange={setStockOpen} />}
       {sheetsSeen.current.import && <ImportSheet open={importOpen} onOpenChange={setImportOpen} hasProducts={products.length > 0} />}
-      {sheetsSeen.current.cats && <CategoriesSheet open={catsOpen} onOpenChange={setCatsOpen} categories={categories} limit={categoryLimit} />}
+      {sheetsSeen.current.cats && <CategoriesSheet open={catsOpen} onOpenChange={setCatsOpen} categories={categories} limit={categoryLimit} upgrade={upgrade} />}
     </>
   );
 }

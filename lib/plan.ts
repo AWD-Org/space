@@ -70,3 +70,17 @@ export function limitsFor(base: PlanLimits, store: PlanSource): PlanLimits {
     ...(o.imagesPerProduct ? { imagesPerProduct: o.imagesPerProduct } : {}),
   };
 }
+
+export interface UpgradeInfo {
+  name: string;
+  products: number;
+  categories: number;
+  imagesPerProduct: number;
+  statsDays: number;
+}
+
+/** El siguiente plan de pago al que puede subir una cuenta (null si ya está en el más alto). */
+export function upgradeFor(plan: PlanId): UpgradeInfo | null {
+  const next: PlanId | null = plan === "satelite" ? "cohete" : plan === "cohete" ? "estacion" : null;
+  return next ? { name: PLAN_NAME[next], ...PLAN_LIMITS[next] } : null;
+}

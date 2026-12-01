@@ -1,3 +1,4 @@
+import { effectivePlan, upgradeFor } from "@/lib/plan";
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth/session";
 import { getLimits, getStoreForView, listCategories } from "@/lib/data/queries";
@@ -11,5 +12,5 @@ export default async function NewProductPage({ searchParams }: { searchParams: P
   const { otro } = await searchParams;
   const [categories, base, store] = await Promise.all([listCategories(user.uid), getLimits(), getStoreForView(user.uid)]);
   const limits = limitsFor(base, store ?? {});
-  return <ProductForm key={otro ?? "nuevo"} categories={categories} maxImages={limits.imagesPerProduct} categoryLimit={limits.categories} />;
+  return <ProductForm key={otro ?? "nuevo"} categories={categories} maxImages={limits.imagesPerProduct} categoryLimit={limits.categories} upgrade={upgradeFor(effectivePlan(store ?? {}))} />;
 }

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Lock } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { getLimits, getSales, getStats, getStoreForView, topViewedProducts } from "@/lib/data/queries";
 import { formatPrice, todayKey } from "@/lib/format";
 import { limitsFor } from "@/lib/plan";
 import { UndoSaleButton } from "@/components/app/undo-sale-button";
 import { PageHeader, Panel } from "@/components/app/shell";
+import { LockedHint } from "@/components/app/upgrade-hint";
 import { VisitsChart } from "@/components/app/visits-chart";
 import { cn } from "@/lib/utils";
 
@@ -64,10 +64,9 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
                   {RANGE_LABEL[r]}
                 </Link>
               ) : (
-                <Link key={r} href="/app/cuenta" title={`Disponible con el plan ${UPGRADE_FOR[r]}`} className="inline-flex min-h-11 items-center gap-1 rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground/70 hover:text-ink">
-                  <Lock className="h-3.5 w-3.5" aria-hidden /> {RANGE_LABEL[r]}
-                  <span className="sr-only">: disponible con el plan {UPGRADE_FOR[r]}</span>
-                </Link>
+                <LockedHint key={r} align="end" message={`Mejora a ${UPGRADE_FOR[r]} para ver ${r === 365 ? "12 meses" : `${r} días`} de estadísticas.`}>
+                  {RANGE_LABEL[r]}
+                </LockedHint>
               ),
             )}
           </nav>
