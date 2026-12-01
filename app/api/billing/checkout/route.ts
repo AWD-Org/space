@@ -34,6 +34,13 @@ export async function POST(req: NextRequest) {
   }
 
   try {
+    // Si Stripe ya tiene una suscripción vigente de este cliente que la tienda aún no refleja (webhook pendiente o doble clic), no se abre otro cobro.
+    if (sub?.stripeCustomerId) {
+      const live = await stripe.subscriptions.list({ customer: sub.stripeCustomerId, status: "all", limit: 10 });
+      if (live.data.some((x) => x.status === "active" || x.status === "trialing" || x.status === "past_due" || x.status === "unpaid")) {
+        return err("Ya tienes una suscripción. Para cambiarla usa «Administrar suscripción».", 409);
+      }
+    }
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
       line_items: [{ price, quantity: 1 }],
