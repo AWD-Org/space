@@ -7,16 +7,20 @@ import { toast } from "@/lib/toast";
 import { uploadImage } from "@/lib/client/upload";
 import type { ImageRef } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { LockedHint } from "./upgrade-hint";
 
 export function ImageUploader({
   value,
   onChange,
   max,
   onBusyChange,
+  upgradeMessage,
 }: {
   value: ImageRef[];
   onChange: (images: ImageRef[]) => void;
   max: number;
+  /** Si se da, al llegar al máximo se muestra un espacio bloqueado con este aviso de mejora de plan. */
+  upgradeMessage?: string | null;
   onBusyChange?: (busy: boolean) => void;
 }) {
   const [pending, setPending] = React.useState(0);
@@ -86,6 +90,13 @@ export function ImageUploader({
         {Array.from({ length: pending }).map((_, i) => (
           <div key={`p${i}`} role="status" aria-label="Subiendo foto" className="skeleton aspect-square rounded-xl" />
         ))}
+        {upgradeMessage && value.length + pending >= max && (
+          <div className="flex aspect-square items-center justify-center rounded-xl border-2 border-dashed border-ink/15 bg-cloud/60">
+            <LockedHint message={upgradeMessage} className="flex-col gap-1 rounded-xl text-[0.8125rem]">
+              Más fotos
+            </LockedHint>
+          </div>
+        )}
         {value.length + pending < max && (
           <button
             type="button"

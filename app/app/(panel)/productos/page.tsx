@@ -1,3 +1,4 @@
+import { effectivePlan, upgradeFor } from "@/lib/plan";
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth/session";
 import { getLimits, getStoreForView, listCategories, listProducts } from "@/lib/data/queries";
@@ -16,7 +17,7 @@ export default async function ProductsPage() {
       <HelpCard id="productos" title="Así se manejan tus productos">
         Toca un producto para editarlo o para ocultarlo sin borrarlo. Arrastra el asa de la izquierda para cambiar su orden, y usa las categorías para agrupar tu catálogo.
       </HelpCard>
-      <ProductsManager products={products} categories={categories} limit={limits.products} categoryLimit={limits.categories} />
+      <ProductsManager products={products} categories={categories} limit={limits.products} categoryLimit={limits.categories} upgrade={upgradeFor(effectivePlan(store ?? {}))} />
     </>
   );
 }

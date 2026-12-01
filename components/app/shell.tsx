@@ -115,7 +115,7 @@ export function AppShell({ storeName, slug, email, atLimit = false, emailVerifie
             <NavLink key={n.href} {...n} active={isActive(pathname, n.href)} />
           ))}
           {atLimit ? (
-            <span aria-disabled="true" title="Llegaste al máximo de productos de tu plan" className="flex flex-col items-center gap-0.5 text-[0.72rem] font-medium text-muted-foreground">
+            <span aria-disabled="true" title="Llegaste al máximo de productos de tu plan. Mejora tu plan en Mi cuenta." className="flex flex-col items-center gap-0.5 text-[0.72rem] font-medium text-muted-foreground">
               <span className="-mt-6 grid h-14 w-14 place-items-center rounded-full bg-cloud text-slate ring-4 ring-white">
                 <Plus className="h-7 w-7" aria-hidden />
               </span>

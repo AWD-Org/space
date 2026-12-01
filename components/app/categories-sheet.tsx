@@ -1,5 +1,7 @@
 "use client";
 
+import { LockedHint } from "./upgrade-hint";
+import type { UpgradeInfo } from "@/lib/plan";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -16,7 +18,7 @@ import { categoryFormSchema, categoryNameSchema, type CategoryFormValues } from 
 import { createCategory, deleteCategory, renameCategory, reorderCategories } from "@/lib/actions/category";
 import type { Category } from "@/lib/types";
 
-export function CategoriesSheet({ open, onOpenChange, categories, limit }: { open: boolean; onOpenChange: (o: boolean) => void; categories: Category[]; limit: number }) {
+export function CategoriesSheet({ open, onOpenChange, categories, limit, upgrade = null }: { open: boolean; onOpenChange: (o: boolean) => void; categories: Category[]; limit: number; upgrade?: UpgradeInfo | null }) {
   const router = useRouter();
   const [list, setList] = React.useState(categories);
   const [toDelete, setToDelete] = React.useState<Category | null>(null);
@@ -107,7 +109,16 @@ export function CategoriesSheet({ open, onOpenChange, categories, limit }: { ope
               </Button>
             </form>
           ) : (
-            <p className="mt-4 text-sm text-muted-foreground">Llegaste a {limit} categorías, el máximo de tu plan.</p>
+            <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
+              <LockedHint
+                showPlansLink={!!upgrade}
+                className="bg-cloud"
+                message={upgrade ? `Llegaste a ${limit} categorías. Mejora a ${upgrade.name} para tener hasta ${upgrade.categories}.` : `Llegaste al máximo de ${limit} categorías de tu plan.`}
+              >
+                Nueva categoría
+              </LockedHint>
+              <span>Llegaste a {limit} categorías, el máximo de tu plan.</span>
+            </div>
           )}
         </div>
       </SheetContent>

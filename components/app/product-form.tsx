@@ -1,5 +1,7 @@
 "use client";
 
+import { LockedHint } from "./upgrade-hint";
+import type { UpgradeInfo } from "@/lib/plan";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -30,6 +32,7 @@ export function ProductForm({
   categories: initialCategories,
   maxImages,
   categoryLimit,
+  upgrade = null,
   compact,
   onSaved,
 }: {
@@ -37,6 +40,7 @@ export function ProductForm({
   categories: Category[];
   maxImages: number;
   categoryLimit: number;
+  upgrade?: UpgradeInfo | null;
   /** Versión corta para el onboarding. */
   compact?: boolean;
   onSaved?: (id: string) => void;
@@ -166,7 +170,7 @@ export function ProductForm({
       <section className="space-y-6 rounded-2xl bg-white p-5 ring-1 ring-ink/5 sm:p-6">
         <div>
           <p className="mb-2 text-sm font-medium text-ink">Fotos</p>
-          <ImageUploader value={images} onChange={setImages} max={compact ? 1 : maxImages} onBusyChange={setUploading} />
+          <ImageUploader value={images} onChange={setImages} max={compact ? 1 : maxImages} onBusyChange={setUploading} upgradeMessage={!compact && upgrade ? `Llegaste a ${maxImages} fotos por producto. Mejora a ${upgrade.name} para subir hasta ${upgrade.imagesPerProduct}.` : null} />
         </div>
 
         <Field label="Nombre" htmlFor="p-name" counter={`${name.length}/60`} error={errors.name?.message}>
@@ -276,10 +280,16 @@ export function ProductForm({
                     </option>
                   ))}
                 </Select>
-                {categories.length < categoryLimit && (
+                {categories.length < categoryLimit ? (
                   <Button type="button" variant="secondary" className="h-12 shrink-0" onClick={() => setNewCat({ value: "", error: null, busy: false })}>
                     <Plus aria-hidden /> Nueva
                   </Button>
+                ) : (
+                  !compact && (
+                    <LockedHint align="end" showPlansLink={!!upgrade} className="h-12 shrink-0 rounded-xl bg-cloud" message={upgrade ? `Llegaste a ${categoryLimit} categorías. Mejora a ${upgrade.name} para tener hasta ${upgrade.categories}.` : `Llegaste al máximo de ${categoryLimit} categorías de tu plan.`}>
+                      Nueva
+                    </LockedHint>
+                  )
                 )}
               </div>
             )}
