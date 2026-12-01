@@ -32,7 +32,11 @@ export async function saveProduct(input: ProductInput): Promise<ActionResult<{ i
     const store = await getStore(user.uid);
     if (!store) throw new UserError("Primero crea tu tienda.");
     const limits = limitsFor(base, store);
-    if (data.images.length > limits.imagesPerProduct) {
+    // Al bajar de plan un producto puede tener más fotos que el nuevo tope: se pueden quitar, pero no agregar,
+    // y editar el resto del producto no debe bloquearse.
+    const existing = data.id ? await db.get<Product>(`${productsPath(user.uid)}/${data.id}`) : null;
+    const maxImages = Math.max(limits.imagesPerProduct, existing?.images.length ?? 0);
+    if (data.images.length > maxImages) {
       throw new UserError(`Cada producto puede tener hasta ${limits.imagesPerProduct} fotos en tu plan.`);
     }
     if (data.images.some((img) => !ownsPath(user.uid, img.path))) throw new UserError("Hay una foto que no es tuya.");
