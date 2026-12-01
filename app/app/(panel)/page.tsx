@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ChevronRight, Circle, Plus } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { getLimits, getStats, getStoreForView, hasVisibleProduct, topViewedProducts } from "@/lib/data/queries";
-import { limitsFor } from "@/lib/plan";
+import { effectivePlan, limitsFor, PLAN_NAME } from "@/lib/plan";
 import { SITE_URL } from "@/lib/env";
 import { todayKey } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -140,7 +140,7 @@ export default async function HomePage() {
           </Panel>
         </div>
 
-        <Panel title="Tu plan gratis">
+        <Panel title={`Tu plan ${PLAN_NAME[effectivePlan(store)]}`}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Meter label="Productos" used={productCount} max={limits.products} />
             <Meter label="Categorías" used={store.counts?.categories ?? 0} max={limits.categories} />

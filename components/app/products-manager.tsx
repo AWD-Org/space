@@ -279,7 +279,7 @@ export function ProductsManager({ products: initial, categories, limit, category
 
       {atLimit && (
         <p className="mb-4 rounded-xl bg-[#FEF3E2] px-4 py-3 text-sm text-[#7C2D12]">
-          Tienes {limit} productos, el máximo del plan gratis. Borra o reemplaza uno para subir otro.
+          Tienes {limit} productos, el máximo de tu plan. Borra o reemplaza uno para subir otro, o cambia de plan en Mi cuenta.
         </p>
       )}
 

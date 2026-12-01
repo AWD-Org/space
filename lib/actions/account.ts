@@ -1,5 +1,6 @@
 "use server";
 
+import { getStripe } from "@/lib/billing/stripe";
 import { getDb } from "@/lib/db";
 import { isLocalMode } from "@/lib/env";
 import { requireUserForAction } from "@/lib/auth/session";
@@ -44,6 +45,25 @@ export async function deleteAccount(phrase: string): Promise<ActionResult> {
     if (phrase.trim().toUpperCase() !== DELETE_PHRASE) throw new UserError(`Escribe ${DELETE_PHRASE} para confirmar.`);
     const db = await getDb();
     const store = await getStore(user.uid);
+    // Una suscripción de pago se cancela antes de borrar nada: si no, Stripe seguiría cobrando una cuenta que ya no existe.
+    const stripeSubId = store?.subscription?.stripeSubscriptionId;
+    if (stripeSubId) {
+      const stripe = getStripe();
+      if (stripe) {
+        try {
+          await stripe.subscriptions.cancel(stripeSubId);
+        } catch (e) {
+          const code = (e as { code?: string; statusCode?: number })?.code;
+          // Ya cancelada o inexistente en Stripe: no hay nada que cobrar. Cualquier otro error detiene el borrado.
+          if (code !== "resource_missing") {
+            console.error("[delete account] no se pudo cancelar la suscripción:", e instanceof Error ? e.message : e);
+            throw new UserError("No pudimos cancelar tu suscripción. Intenta de nuevo en un momento o escríbenos y la cancelamos nosotros.");
+          }
+        }
+      } else if (!isLocalMode) {
+        throw new UserError("No pudimos cancelar tu suscripción. Escríbenos y la cancelamos antes de cerrar tu cuenta.");
+      }
+    }
     if (store) {
       const products = await listProducts(user.uid);
       const paths = [...products.flatMap((p) => p.images.map((i) => i.path)), ...(store.logo ? [store.logo.path] : [])];
