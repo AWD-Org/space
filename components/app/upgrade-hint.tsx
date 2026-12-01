@@ -40,14 +40,14 @@ export function LockedHint({
   }, [open]);
 
   return (
-    <span ref={root} className="relative inline-flex" onMouseEnter={() => setOpen(true)} onMouseLeave={() => setOpen(false)}>
+    <span ref={root} className="relative inline-flex" onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)} onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}>
       <button
         type="button"
         aria-disabled="true"
         aria-describedby={open ? id : undefined}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setOpen(true)}
         onFocus={() => setOpen(true)}
-        className={cn("inline-flex min-h-11 cursor-not-allowed items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground/80 outline-none focus-visible:ring-2 focus-visible:ring-spaceBlue/50", className)}
+        className={cn("inline-flex min-h-11 cursor-not-allowed whitespace-nowrap items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground/80 outline-none focus-visible:ring-2 focus-visible:ring-spaceBlue/50", className)}
       >
         <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden />
         {children}

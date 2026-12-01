@@ -57,10 +57,10 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
         title="Estadísticas"
         description="Qué tanto se ve tu catálogo y cuántos pedidos salen de él."
         action={
-          <nav aria-label="Periodo" data-tour="stats-range" className="flex gap-1 rounded-full bg-cloud p-1">
+          <nav aria-label="Periodo" data-tour="stats-range" className="flex w-full justify-between gap-0.5 rounded-full bg-cloud p-1 sm:w-auto sm:justify-start sm:gap-1">
             {RANGES.map((r) =>
               r <= maxDays ? (
-                <Link key={r} href={`/app/estadisticas?dias=${r}`} aria-current={r === range ? "page" : undefined} className={cn("inline-flex min-h-11 items-center rounded-full px-3.5 py-1.5 text-sm font-medium", r === range ? "bg-white text-ink shadow-sm" : "text-muted-foreground hover:text-ink")}>
+                <Link key={r} href={`/app/estadisticas?dias=${r}`} aria-current={r === range ? "page" : undefined} className={cn("inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium sm:px-3.5", r === range ? "bg-white text-ink shadow-sm" : "text-muted-foreground hover:text-ink")}>
                   {RANGE_LABEL[r]}
                 </Link>
               ) : (
