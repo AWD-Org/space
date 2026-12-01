@@ -1,7 +1,7 @@
 import type { Store } from "@/lib/types";
 
 /** Pantallas con ayuda. Cada una se marca como vista por separado. */
-export const TUTORIAL_IDS = ["panel", "productos", "tienda", "compartir"] as const;
+export const TUTORIAL_IDS = ["panel", "productos", "tienda", "compartir", "estadisticas", "cuenta"] as const;
 export type TutorialId = (typeof TUTORIAL_IDS)[number];
 
 /** Las tiendas creadas antes de esta fecha no ven el tutorial a menos que lo pidan en Mi cuenta. */
