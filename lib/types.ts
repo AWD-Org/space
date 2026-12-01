@@ -21,6 +21,11 @@ export interface Subscription {
   billing?: "monthly" | "annual";
   /** Cuenta de cortesía: plan sin cobro (no cuenta en el ingreso). */
   courtesy?: boolean;
+  /** Ids de Stripe (solo si el cobro viene de Stripe). */
+  stripeCustomerId?: string;
+  stripeSubscriptionId?: string;
+  /** La suscripción termina al cierre del periodo (el cliente ya canceló). */
+  cancelAtPeriodEnd?: boolean;
   updatedAt: number;
 }
 
@@ -47,7 +52,7 @@ export interface Store {
   plan: "free";
   /** Suscripción administrada a mano por el superadmin. Sin ella, la cuenta es gratis. */
   subscription?: Subscription;
-  /** Límites especiales puestos a mano por el superadmin (vacío = el del plan). Aún no se aplican en el servidor. */
+  /** Límites especiales puestos a mano por el superadmin (vacío = el del plan). Se aplican en el servidor encima del plan. */
   limitOverrides?: { products?: number; categories?: number; imagesPerProduct?: number } | null;
   counts: { products: number; categories: number };
   slugChangedAt: number | null;

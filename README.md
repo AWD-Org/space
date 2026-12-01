@@ -14,7 +14,7 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind · Firebase (Auth 
 - Las fotos se comprimen en el navegador (WebP, 1600 px, menos de 900 KB) y se suben por `/api/upload`. Se guardan en Firestore (colección `images`) y se sirven por `/media/[id]` con caché de un año. Si algún día se necesita más espacio, solo hay que cambiar `lib/storage/server.ts`.
 - `/api/health` dice si las variables de entorno y Firestore responden (sin mostrar valores).
 - El pedido se arma en una bolsa del lado del cliente y se envía con un link `wa.me`.
-- Cobro con Stripe apagado (`NEXT_PUBLIC_BILLING_ENABLED=false`). El código anterior sigue en el historial de git.
+- Cobro con Stripe (planes Cohete y Estación) detrás de `NEXT_PUBLIC_BILLING_ENABLED` (apagado por defecto). Variables en `.env.example`; precios con `node scripts/stripe-setup.mjs`; webhook en `/api/billing/webhook`.
 
 ## Variables de entorno
 

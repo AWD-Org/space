@@ -1,0 +1,98 @@
+"use client";
+
+import * as React from "react";
+import { useSearchParams } from "next/navigation";
+import { toast } from "@/lib/toast";
+import { Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { formatPrice } from "@/lib/format";
+import { FREE_PLAN, PLAN_LIMITS, PLAN_NAME, type PlanId } from "@/lib/plan";
+import type { SubscriptionStatus } from "@/lib/types";
+import { Panel } from "./shell";
+
+const PRICE: Record<PlanId, number> = { satelite: 0, cohete: 14_900, estacion: 34_900 };
+const ORDER: PlanId[] = ["satelite", "cohete", "estacion"];
+const dateFmt = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", year: "numeric" });
+
+export interface PlanPanelProps {
+  plan: PlanId;
+  status: SubscriptionStatus | null;
+  renewsAt: number | null;
+  cancelAtPeriodEnd: boolean;
+  /** Cuenta con cobro de Stripe (puede abrir el portal). */
+  hasStripe: boolean;
+  courtesy: boolean;
+}
+
+async function go(path: string, body?: object) {
+  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
+  const data = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
+  if (!res.ok || !data?.ok || !data.url) throw new Error(data?.error || "No pudimos abrir el pago. Intenta de nuevo.");
+  window.location.assign(data.url);
+}
+
+export function PlanPanel({ plan, status, renewsAt, cancelAtPeriodEnd, hasStripe, courtesy }: PlanPanelProps) {
+  const params = useSearchParams();
+  const [busy, setBusy] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    const p = params.get("plan");
+    if (p === "ok") toast.success("Listo, estamos activando tu plan. En unos segundos aparece aquí.");
+    else if (p === "cancelado") toast.info("No se hizo ningún cobro.");
+  }, [params]);
+
+  async function run(key: string, path: string, body?: object) {
+    setBusy(key);
+    try {
+      await go(path, body);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "No pudimos abrir el pago. Intenta de nuevo.");
+      setBusy(null);
+    }
+  }
+
+  const paid = plan !== "satelite";
+  return (
+    <Panel title="Tu plan" description={courtesy ? "Tu cuenta tiene un plan de cortesía." : "Cambia de plan cuando quieras. Cobramos cada mes y puedes cancelar al cierre del periodo."}>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {ORDER.map((id) => {
+          const lim = id === "satelite" ? FREE_PLAN : PLAN_LIMITS[id];
+          const current = id === plan;
+          return (
+            <div key={id} className={`flex flex-col rounded-2xl p-4 ring-1 ${current ? "bg-primary/5 ring-primary/40" : "ring-ink/10"}`}>
+              <div className="flex items-baseline justify-between">
+                <h3 className="font-display text-base font-semibold text-ink">{PLAN_NAME[id]}</h3>
+                {current && <span className="text-xs font-medium text-primary">Tu plan</span>}
+              </div>
+              <p className="mt-1 text-2xl font-semibold text-ink">
+                {id === "satelite" ? "Gratis" : formatPrice(PRICE[id])}
+                {id !== "satelite" && <span className="text-sm font-normal text-muted-foreground"> /mes</span>}
+              </p>
+              <ul className="mt-3 flex-1 space-y-1.5 text-sm text-ink/80">
+                {[`${lim.products} productos`, `${lim.categories} categorías`, `${lim.imagesPerProduct} fotos por producto`].map((t) => (
+                  <li key={t} className="flex items-center gap-2"><Check className="size-4 text-primary" aria-hidden />{t}</li>
+                ))}
+              </ul>
+              {!courtesy && !current && id !== "satelite" && !hasStripe && (
+                <Button className="mt-4" loading={busy === id} loadingText="Abriendo…" onClick={() => run(id, "/api/billing/checkout", { plan: id })}>
+                  Elegir {PLAN_NAME[id]}
+                </Button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {!courtesy && paid && renewsAt && (
+        <p className="mt-4 text-sm text-muted-foreground">
+          {status === "past_due" ? "No pudimos cobrar tu última renovación. Actualiza tu tarjeta para no perder tu plan." : cancelAtPeriodEnd ? `Tu plan termina el ${dateFmt.format(renewsAt)}.` : `Se renueva el ${dateFmt.format(renewsAt)}.`}
+        </p>
+      )}
+      {!courtesy && hasStripe && (
+        <Button className="mt-4" variant="secondary" loading={busy === "portal"} loadingText="Abriendo…" onClick={() => run("portal", "/api/billing/portal")}>
+          Administrar suscripción
+        </Button>
+      )}
+    </Panel>
+  );
+}

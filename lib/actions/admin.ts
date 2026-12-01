@@ -49,7 +49,10 @@ export async function setSubscription(storeId: string, input: Record<string, unk
       amountCents = parsePriceInput(v.amount);
       if (amountCents == null || amountCents < 0 || amountCents > 100_000_000) throw new UserError("Monto no válido.");
     }
+    const prev = store.subscription;
     const subscription: Subscription = {
+      ...(prev?.stripeCustomerId ? { stripeCustomerId: prev.stripeCustomerId } : {}),
+      ...(prev?.stripeSubscriptionId ? { stripeSubscriptionId: prev.stripeSubscriptionId } : {}),
       planName: v.planName, status: v.status, renewsAt, amountCents, note: v.note, updatedAt: Date.now(),
       ...(v.billing ? { billing: v.billing } : {}),
       ...(v.courtesy ? { courtesy: true } : {}),
@@ -89,7 +92,7 @@ export async function setStoreState(storeId: string, input: { status?: "draft" |
 const limitField = (label: string) =>
   z.string().trim().max(6, `${label} no válido.`).regex(/^\d*$/, `${label}: solo números enteros.`);
 
-/** Límites especiales por tienda (vacío = el del plan). Se guardan y se ven; el servidor aún no los aplica. */
+/** Límites especiales por tienda (vacío = el del plan). El servidor los aplica encima del plan. */
 export async function setLimits(storeId: string, input: Record<string, unknown>): Promise<ActionResult> {
   return run(async () => {
     const admin = await requireAdminForAction({ fresh: true });
