@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ChevronRight, Circle, Plus } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { getLimits, getStats, getStoreForView, hasVisibleProduct, topViewedProducts } from "@/lib/data/queries";
+import { VisitsChart } from "@/components/app/visits-chart";
 import { effectivePlan, limitsFor, PLAN_NAME } from "@/lib/plan";
 import { SITE_URL } from "@/lib/env";
 import { todayKey } from "@/lib/format";
@@ -45,7 +46,6 @@ export default async function HomePage() {
   const last7 = series.slice(7);
   const views7 = last7.reduce((n, d) => n + d.views, 0);
   const orders7 = last7.reduce((n, d) => n + d.orders, 0);
-  const maxViews = Math.max(1, ...series.map((d) => d.views));
 
   const productViews = new Map<string, number>();
   for (const s of stats) for (const [id, n] of Object.entries(s.productViews ?? {})) productViews.set(id, (productViews.get(id) ?? 0) + n);
@@ -111,16 +111,12 @@ export default async function HomePage() {
                 <dd className="font-display text-4xl font-semibold tabular-nums text-ink">{orders7}</dd>
               </div>
             </dl>
-            <div className="mt-5 flex h-20 items-end gap-1" aria-label="Visitas por día, últimos 14 días" role="img">
-              {series.map((d) => (
-                <div key={d.date} className="flex h-full flex-1 flex-col justify-end" title={`${d.date}: ${d.views} visitas`}>
-                  <div className={cn("rounded-t-[3px]", d.views ? "bg-spaceBlue" : "bg-cloud")} style={{ height: `${Math.max(6, (d.views / maxViews) * 100)}%` }} />
-                </div>
-              ))}
+            <div className="mt-5">
+              <VisitsChart series={series} height={96} label="Visitas por día, últimos 14 días" />
             </div>
             <p className="mt-2 text-xs text-muted-foreground">Visitas por día, últimas dos semanas. Un pedido enviado es cuando alguien toca “Mandar pedido por WhatsApp”.</p>
             <Link href="/app/estadisticas" className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-blueInk hover:underline">
-              Ver 30 y 90 días
+              Ver más periodos
             </Link>
           </Panel>
 
