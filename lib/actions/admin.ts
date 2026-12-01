@@ -49,7 +49,10 @@ export async function setSubscription(storeId: string, input: Record<string, unk
       amountCents = parsePriceInput(v.amount);
       if (amountCents == null || amountCents < 0 || amountCents > 100_000_000) throw new UserError("Monto no válido.");
     }
+    const prev = store.subscription;
     const subscription: Subscription = {
+      ...(prev?.stripeCustomerId ? { stripeCustomerId: prev.stripeCustomerId } : {}),
+      ...(prev?.stripeSubscriptionId ? { stripeSubscriptionId: prev.stripeSubscriptionId } : {}),
       planName: v.planName, status: v.status, renewsAt, amountCents, note: v.note, updatedAt: Date.now(),
       ...(v.billing ? { billing: v.billing } : {}),
       ...(v.courtesy ? { courtesy: true } : {}),

@@ -1,0 +1,55 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { BILLING_ENABLED, SITE_URL } from "@/lib/env";
+import { getSessionUser } from "@/lib/auth/session";
+import { getStore } from "@/lib/data/queries";
+import { clientIp, rateLimited } from "@/lib/rate-limit";
+import { getStripe, priceIdFor, type PaidPlan } from "@/lib/billing/stripe";
+
+export const runtime = "nodejs";
+
+const err = (error: string, status: number) => NextResponse.json({ ok: false, error }, { status, headers: { "Cache-Control": "no-store" } });
+
+/** Crea la sesión de pago de Stripe para pasar a Cohete o Estación. Responde { ok, url }. */
+export async function POST(req: NextRequest) {
+  if (!BILLING_ENABLED) return err("El cobro todavía no está disponible.", 503);
+  const user = await getSessionUser();
+  if (!user) return err("Tu sesión terminó. Vuelve a entrar.", 401);
+  if (user.emailVerified === false) return err("Confirma tu correo antes de contratar un plan.", 403);
+  if (rateLimited(`checkout:${user.uid}:${clientIp(req)}`, 8, 60_000)) return err("Demasiados intentos. Espera un momento.", 429);
+
+  const body = (await req.json().catch(() => null)) as { plan?: unknown } | null;
+  const plan = body?.plan === "cohete" || body?.plan === "estacion" ? (body.plan as PaidPlan) : null;
+  if (!plan) return err("Elige un plan válido.", 400);
+
+  const stripe = getStripe();
+  const price = priceIdFor(plan);
+  if (!stripe || !price) return err("El cobro todavía no está configurado.", 503);
+
+  const store = await getStore(user.uid);
+  if (!store) return err("Primero crea tu catálogo.", 409);
+  const sub = store.subscription;
+  if (sub?.courtesy) return err("Tu cuenta tiene un plan de cortesía. Escríbenos si quieres cambiarlo.", 409);
+  if (sub?.stripeSubscriptionId && (sub.status === "active" || sub.status === "trial" || sub.status === "past_due")) {
+    return err("Ya tienes una suscripción. Para cambiarla usa «Administrar suscripción».", 409);
+  }
+
+  try {
+    const session = await stripe.checkout.sessions.create({
+      mode: "subscription",
+      line_items: [{ price, quantity: 1 }],
+      client_reference_id: user.uid,
+      ...(sub?.stripeCustomerId ? { customer: sub.stripeCustomerId } : { customer_email: user.email ?? undefined }),
+      subscription_data: { metadata: { uid: user.uid, plan } },
+      metadata: { uid: user.uid, plan },
+      locale: "es-419",
+      allow_promotion_codes: false,
+      success_url: `${SITE_URL}/app/cuenta?plan=ok`,
+      cancel_url: `${SITE_URL}/app/cuenta?plan=cancelado`,
+    });
+    if (!session.url) return err("No pudimos abrir el pago. Intenta de nuevo.", 502);
+    return NextResponse.json({ ok: true, url: session.url }, { headers: { "Cache-Control": "no-store" } });
+  } catch (e) {
+    console.error("[billing checkout]", e instanceof Error ? e.message : e);
+    return err("No pudimos abrir el pago. Intenta de nuevo en un momento.", 502);
+  }
+}
