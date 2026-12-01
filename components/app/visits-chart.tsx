@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { PointerEvent } from "react";
 import { cn } from "@/lib/utils";
 
 export interface DayPoint {
@@ -32,6 +33,12 @@ export function VisitsChart({ series, height = 144, label }: { series: DayPoint[
   const total = series.reduce((a, d) => a + d.views, 0);
   const best = series.reduce((a, b) => (b.views > a.views ? b : a), series[0]);
   const labelIdx = n <= 7 ? series.map((_, i) => i) : [0, Math.round((n - 1) / 4), Math.round((n - 1) / 2), Math.round(((n - 1) * 3) / 4), n - 1];
+  // Con el dedo, las barras son muy angostas: se elige el día más cercano al deslizar o tocar.
+  const pick = (e: PointerEvent<HTMLDivElement>) => {
+    if (e.pointerType === "mouse") return;
+    const r = e.currentTarget.getBoundingClientRect();
+    setActive(Math.max(0, Math.min(n - 1, Math.floor(((e.clientX - r.left) / r.width) * n))));
+  };
   const sel = active != null ? series[active] : null;
 
   return (
@@ -45,7 +52,7 @@ export function VisitsChart({ series, height = 144, label }: { series: DayPoint[
           ))}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="relative" style={{ height }} onMouseLeave={() => setActive(null)}>
+          <div className="relative touch-pan-y" style={{ height }} onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)} onPointerDown={pick} onPointerMove={pick}>
             {ticks.map((_, i) => (
               <div key={i} aria-hidden className={cn("pointer-events-none absolute inset-x-0 border-t", i === 2 ? "border-ink/15" : "border-dashed border-ink/10")} style={{ top: `${(i / 2) * 100}%` }} />
             ))}
@@ -55,10 +62,10 @@ export function VisitsChart({ series, height = 144, label }: { series: DayPoint[
                   key={d.date}
                   type="button"
                   aria-label={`${longFmt.format(at(d.date))}: ${plural(d.views, "visita", "visitas")}, ${plural(d.orders, "pedido enviado", "pedidos enviados")}`}
-                  onMouseEnter={() => setActive(i)}
+                  onPointerEnter={(e) => e.pointerType === "mouse" && setActive(i)}
                   onFocus={() => setActive(i)}
                   onBlur={() => setActive(null)}
-                  onClick={() => setActive(active === i ? null : i)}
+                  onClick={() => setActive(i)}
                   className="group relative flex h-full min-w-0 flex-1 flex-col justify-end outline-none"
                 >
                   {showValues && d.views > 0 && <span className="mb-0.5 text-center text-[11px] font-medium leading-none tabular-nums text-ink">{d.views}</span>}
