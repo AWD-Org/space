@@ -57,7 +57,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
         title="Estadísticas"
         description="Qué tanto se ve tu catálogo y cuántos pedidos salen de él."
         action={
-          <nav aria-label="Periodo" className="flex gap-1 rounded-full bg-cloud p-1">
+          <nav aria-label="Periodo" data-tour="stats-range" className="flex gap-1 rounded-full bg-cloud p-1">
             {RANGES.map((r) =>
               r <= maxDays ? (
                 <Link key={r} href={`/app/estadisticas?dias=${r}`} aria-current={r === range ? "page" : undefined} className={cn("inline-flex min-h-11 items-center rounded-full px-3.5 py-1.5 text-sm font-medium", r === range ? "bg-white text-ink shadow-sm" : "text-muted-foreground hover:text-ink")}>
@@ -89,10 +89,13 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
             </div>
           </dl>
         </Panel>
+        <div data-tour="stats-chart">
         <Panel title={`Visitas por día, ${range === 365 ? "últimos 12 meses" : `últimos ${range} días`}`}>
           <VisitsChart series={series} label={`Visitas por día, últimos ${range} días`} />
           <p className="mt-2 text-xs text-muted-foreground">Un pedido enviado es cuando alguien toca “Mandar pedido por WhatsApp”.</p>
         </Panel>
+        </div>
+        <div data-tour="stats-sales">
         <Panel title="Ventas registradas">
           {sales.length === 0 ? (
             <p className="text-sm text-muted-foreground">Cuando registres una venta con “Vendí” en tus productos, aquí verás cuántas piezas y cuánto vendiste.</p>
@@ -141,6 +144,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
             </>
           )}
         </Panel>
+        </div>
         <Panel title="Productos más vistos">
           {top.length === 0 ? (
             <p className="text-sm text-muted-foreground">Cuando alguien abra tus productos, aquí verás cuáles llaman más la atención.</p>

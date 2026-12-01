@@ -94,7 +94,7 @@ function Row({
           {body}
         </Link>
         {/* Lo de todos los días va en la misma línea: «Vendí» siempre; agotado y ocultar como íconos desde tablet (en móvil, en el menú). */}
-        <button type="button" onClick={onStock} aria-label={`Vendí ${product.name}`} title="Registrar una venta" className={cn(tool, "bg-primary text-white hover:bg-primary/90 sm:flex sm:w-auto sm:flex-row sm:gap-1.5 sm:px-3.5 sm:text-sm sm:font-medium")}>
+        <button type="button" data-tour="prod-sold" onClick={onStock} aria-label={`Vendí ${product.name}`} title="Registrar una venta" className={cn(tool, "bg-primary text-white hover:bg-primary/90 sm:flex sm:w-auto sm:flex-row sm:gap-1.5 sm:px-3.5 sm:text-sm sm:font-medium")}>
           <CircleDollarSign className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden />
           <span className="hidden sm:inline">Vendí</span>
         </button>
@@ -251,16 +251,16 @@ export function ProductsManager({ products: initial, categories, limit, category
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-[1.75rem] font-semibold leading-tight text-ink sm:text-3xl">Productos</h1>
-          <p className="mt-1 tabular-nums text-muted-foreground">
+          <p data-tour="prod-count" className="mt-1 tabular-nums text-muted-foreground">
             {products.length} de {limit} en tu plan
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={() => setImportOpen(true)}>
+          <Button variant="secondary" data-tour="prod-import" onClick={() => setImportOpen(true)}>
             <FileSpreadsheet />
             Importar
           </Button>
-          <Button variant="secondary" onClick={() => setCatsOpen(true)}>
+          <Button variant="secondary" data-tour="prod-cats" onClick={() => setCatsOpen(true)}>
             <Tags />
             Categorías
           </Button>

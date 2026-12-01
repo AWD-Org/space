@@ -112,12 +112,51 @@ export function HelpCard({ id, title, children }: { id: TutorialId; title: strin
   );
 }
 
-const STEPS: { target?: string; title: string; text: string }[] = [
-  { target: "productos", title: "Tus productos", text: "Aquí agregas productos, cambias su orden y los ocultas sin borrarlos." },
-  { target: "tienda", title: "Tu tienda", text: "Cambia tu nombre, logo y color, y el WhatsApp al que llegan los pedidos." },
-  { target: "compartir", title: "Tu link y tu QR", text: "Mándalos por WhatsApp o imprímelos. En el celular los encuentras en Inicio." },
-  { target: "catalogo", title: "Así lo ve la gente", text: "Abre tu catálogo cuando cambies algo para revisar cómo se ve." },
+type Step = { target?: string; title: string; text: string };
+type Tour = { id: TutorialId; path: string; steps: Step[] };
+
+/** Un recorrido por pantalla: se muestra una vez al entrar y se puede omitir o repetir desde Inicio. */
+const TOURS: Tour[] = [
+  {
+    id: "panel",
+    path: "/app",
+    steps: [
+      { target: "productos", title: "Tus productos", text: "Aquí agregas productos, cambias su orden y los ocultas sin borrarlos. También importas tu catálogo desde Excel." },
+      { target: "tienda", title: "Tu tienda", text: "Cambia tu nombre, logo y color, y el WhatsApp al que llegan los pedidos." },
+      { target: "compartir", title: "Tu link y tu QR", text: "Mándalos por WhatsApp o imprímelos. En el celular los encuentras en Inicio." },
+      { target: "estadisticas", title: "Estadísticas", text: "Mira cuánta gente visita tu catálogo, cuántos pedidos salen y lo que más vendes." },
+      { target: "cuenta", title: "Tu cuenta y tu plan", text: "Aquí ves los límites de tu plan, mejoras cuando lo necesites y administras tu suscripción." },
+      { target: "catalogo", title: "Así lo ve la gente", text: "Abre tu catálogo cuando cambies algo para revisar cómo se ve." },
+    ],
+  },
+  {
+    id: "productos",
+    path: "/app/productos",
+    steps: [
+      { target: "prod-count", title: "Lo que cabe en tu plan", text: "Este contador muestra cuántos productos llevas y cuántos permite tu plan. Al llegar al máximo puedes mejorar el plan en Mi cuenta." },
+      { target: "prod-import", title: "Importar y exportar", text: "Sube tu catálogo desde Excel o CSV. Descarga la plantilla, y antes de importar te avisamos qué filas tienen errores o no caben en tu plan para que las corrijas. También puedes exportar lo que ya tienes." },
+      { target: "prod-cats", title: "Categorías", text: "Agrupa tu catálogo para que la gente encuentre más rápido. Crea, renombra y ordena las categorías aquí." },
+      { target: "prod-sold", title: "Registrar una venta", text: "Toca «Vendí» cuando vendas algo: descuenta tu inventario y la venta aparece en tus estadísticas. Toca el producto para editarlo, y arrastra el asa para cambiar su orden." },
+    ],
+  },
+  {
+    id: "estadisticas",
+    path: "/app/estadisticas",
+    steps: [
+      { target: "stats-range", title: "Elige el periodo", text: "Cambia entre 7 días y 12 meses. Los periodos con candado se abren al mejorar tu plan." },
+      { target: "stats-chart", title: "Visitas por día", text: "Cada barra es un día. Toca una para ver cuántas visitas tuvo; abajo ves cuántos pedidos salieron por WhatsApp." },
+      { target: "stats-sales", title: "Ventas registradas", text: "Lo que registras con «Vendí» en Productos aparece aquí: piezas, ingresos y lo que más vendes. Si te equivocas, deshaz la venta." },
+    ],
+  },
+  {
+    id: "cuenta",
+    path: "/app/cuenta",
+    steps: [
+      { target: "plan", title: "Tu plan y tu suscripción", text: "Compara Satélite, Cohete y Estación, y mejora cuando necesites más productos, fotos o historial. Con una suscripción activa, «Administrar suscripción» sirve para cambiar de plan, actualizar tu tarjeta o cancelar al cierre del periodo." },
+    ],
+  },
 ];
+const NO_STEPS: Step[] = [{ title: "", text: "" }];
 
 type Box = { top: number; left: number; width: number; height: number };
 
@@ -131,15 +170,16 @@ function place(box: Box | null, vp: { w: number; h: number }, width: number, pop
   const clampX = (x: number) => Math.max(16, Math.min(x, vp.w - width - 16));
   if (!box) return { top: Math.max(16, (vp.h - popH) / 2), left: (vp.w - width) / 2 };
   // Menú lateral en escritorio: el mensaje sale a la derecha.
-  if (vp.w >= 1024 && box.left < 300) return { top: Math.max(16, Math.min(box.top - 8, vp.h - popH - 16)), left: box.left + box.width + 16 };
+  if (vp.w >= 1024 && box.left < 300 && box.width < 300) return { top: Math.max(16, Math.min(box.top - 8, vp.h - popH - 16)), left: box.left + box.width + 16 };
   const left = clampX(box.left + box.width / 2 - width / 2);
   if (box.top > vp.h / 2) return { top: Math.max(16, box.top - 16 - popH), left };
-  return { top: box.top + box.height + 16, left };
+  // Si el elemento es alto y el mensaje se saldría de la pantalla, se queda dentro.
+  return { top: Math.max(16, Math.min(box.top + box.height + 16, vp.h - popH - 16)), left };
 }
 
 const SPRING = { type: "spring", stiffness: 240, damping: 30, mass: 0.9 } as const;
 
-/** Recorrido de bienvenida: se ve una vez, en Inicio, y se puede omitir en cualquier paso. */
+/** Recorridos con resaltado (Inicio, Productos, Estadísticas y Mi cuenta): se ven una vez y se pueden omitir en cualquier paso. */
 export function WelcomeTour() {
   const { isPending, markSeen } = useTutorial();
   const reduce = useReducedMotion();
@@ -150,16 +190,22 @@ export function WelcomeTour() {
   const [popH, setPopH] = React.useState(190);
   const next = React.useRef<HTMLButtonElement>(null);
   const pop = React.useRef<HTMLDivElement>(null);
-  const open = pathname === "/app" && isPending("panel");
-  const current = STEPS[step];
+  const active = TOURS.find((t) => t.path === pathname && isPending(t.id));
+  // Al terminar, el recorrido sigue en pantalla mientras se desvanece.
+  const lastTour = React.useRef<Tour | undefined>(active);
+  if (active) lastTour.current = active;
+  const tour = active ?? lastTour.current;
+  const STEPS = tour?.steps ?? NO_STEPS;
+  const open = Boolean(active);
+  const current = STEPS[Math.min(step, STEPS.length - 1)];
 
   const measure = React.useCallback(() => {
     setVp({ w: window.innerWidth, h: window.innerHeight });
-    const el = findVisible(STEPS[step].target);
+    const el = findVisible(STEPS[Math.min(step, STEPS.length - 1)]?.target);
     if (!el) return setBox(null);
     const r = el.getBoundingClientRect();
     setBox({ top: r.top, left: r.left, width: r.width, height: r.height });
-  }, [step]);
+  }, [step, STEPS]);
 
   // Se mide antes de pintar para que el resaltado nunca se quede un instante en el paso anterior.
   React.useLayoutEffect(() => {
@@ -172,6 +218,15 @@ export function WelcomeTour() {
       window.removeEventListener("scroll", measure, true);
     };
   }, [open, measure]);
+
+  // Cada paso lleva a la vista lo que resalta: en pantallas largas el elemento puede estar abajo.
+  React.useLayoutEffect(() => {
+    if (!open) return;
+    const el = findVisible(STEPS[Math.min(step, STEPS.length - 1)]?.target);
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < 80 || r.bottom > window.innerHeight - 120) el.scrollIntoView({ block: "center", behavior: "auto" });
+  }, [open, step, STEPS]);
 
   // Altura real del mensaje, para colocarlo bien arriba o abajo del elemento resaltado.
   React.useLayoutEffect(() => {
@@ -188,7 +243,8 @@ export function WelcomeTour() {
     if (open) next.current?.focus();
   }, [open, step]);
 
-  const finish = React.useCallback(() => markSeen("panel"), [markSeen]);
+  const tourId = tour?.id;
+  const finish = React.useCallback(() => tourId && markSeen(tourId), [markSeen, tourId]);
 
   React.useEffect(() => {
     if (!open) return;

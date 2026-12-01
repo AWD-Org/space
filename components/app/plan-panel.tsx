@@ -58,7 +58,7 @@ export function PlanPanel({ plan, status, renewsAt, cancelAtPeriodEnd, hasStripe
         : `Se renueva el ${dateFmt.format(renewsAt)}.`
       : "Cobramos cada mes y puedes cancelar al cierre del periodo.";
   return (
-    <section aria-labelledby="plan-title" className="rounded-2xl bg-white p-4 ring-1 ring-ink/5 sm:p-5">
+    <section aria-labelledby="plan-title" data-tour="plan" className="rounded-2xl bg-white p-4 ring-1 ring-ink/5 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <h2 id="plan-title" className="font-display text-lg font-semibold text-ink">Tu plan</h2>
