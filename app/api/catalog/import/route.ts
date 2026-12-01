@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { getLimits, getStore, listCategories, listProducts } from "@/lib/data/queries";
+import { effectivePlan, limitsFor, PLAN_NAME } from "@/lib/plan";
 import { rateLimited } from "@/lib/rate-limit";
 import { decodeText, MAX_IMPORT_BYTES, MAX_XLSX_UNZIPPED_BYTES, parseCsv, parseTable, planImport, zipUncompressedSize } from "@/lib/catalog-io";
 
@@ -44,7 +45,9 @@ export async function POST(req: NextRequest) {
   const parsed = parseTable(table);
   if (parsed.fatal) return NextResponse.json({ ok: false, error: parsed.fatal }, { status: 422 });
 
-  const [limits, products, categories] = await Promise.all([getLimits(), listProducts(user.uid), listCategories(user.uid)]);
+  const [base, products, categories] = await Promise.all([getLimits(), listProducts(user.uid), listCategories(user.uid)]);
+  // Los límites son los del plan vigente de la cuenta (no los del plan gratis), igual que al guardar.
+  const limits = limitsFor(base, store);
   const plan = planImport(parsed.rows, {
     existingNames: products.map((p) => p.name),
     existingCategories: categories.map((c) => c.name),
@@ -63,7 +66,10 @@ export async function POST(req: NextRequest) {
     alreadyExist: plan.alreadyExist.length,
     repeatedInFile: plan.repeatedInFile.length,
     overLimit: plan.overLimit,
+    overLimitRows: plan.overLimitRows.slice(0, 20),
     withoutCategoryByLimit: plan.withoutCategoryByLimit,
     limits: { products: limits.products, categories: limits.categories },
+    used: { products: products.length, categories: categories.length },
+    planName: PLAN_NAME[effectivePlan(store)],
   });
 }
