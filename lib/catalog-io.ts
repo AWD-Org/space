@@ -322,6 +322,7 @@ export interface ImportPlan {
   alreadyExist: { row: number; name: string }[];
   repeatedInFile: { row: number; name: string }[];
   overLimit: number;
+  overLimitRows: number[];
   withoutCategoryByLimit: number;
 }
 
@@ -344,6 +345,7 @@ export function planImport(rows: ParsedRow[], ctx: ImportContext): ImportPlan {
   const slots = Math.max(0, ctx.productSlots);
   const taken = fresh.slice(0, slots);
   const overLimit = fresh.length - taken.length;
+  const overLimitRows = fresh.slice(slots).map((r) => r.row);
 
   const known = new Map(ctx.existingCategories.map((c) => [normKey(c), c]));
   const created = new Map<string, string>();
@@ -359,7 +361,7 @@ export function planImport(rows: ParsedRow[], ctx: ImportContext): ImportPlan {
     withoutCategoryByLimit++;
     return { ...r, categoryKey: null };
   });
-  return { accepted, newCategories: [...created.values()], alreadyExist, repeatedInFile, overLimit, withoutCategoryByLimit };
+  return { accepted, newCategories: [...created.values()], alreadyExist, repeatedInFile, overLimit, overLimitRows, withoutCategoryByLimit };
 }
 
 // ── Exportar ─────────────────────────────────────────────────────────────
