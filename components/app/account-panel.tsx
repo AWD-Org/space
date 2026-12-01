@@ -85,75 +85,74 @@ export function AccountPanel({ name, email, emailVerified, pausedUntil }: { name
     router.refresh();
   }
 
+  const initial = (name?.trim() || email || "?").charAt(0).toUpperCase();
   return (
-    <div className="grid grid-cols-1 gap-5 lg:max-w-2xl">
-      <Panel title="Tu cuenta">
-        <dl className="space-y-3 text-sm">
-          <div>
-            <dt className="text-muted-foreground">Correo</dt>
-            <dd className="mt-0.5 flex flex-wrap items-center gap-2 font-medium text-ink">
-              {email ?? "—"}
+    <div className="space-y-4">
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel className="sm:p-5">
+          <div className="flex items-center gap-3">
+            <span aria-hidden className="grid size-11 shrink-0 place-items-center rounded-full bg-primary/10 font-display text-lg font-semibold text-primary">{initial}</span>
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-ink">{email ?? "—"}</p>
               {emailVerified ? (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#E7F6EE] px-2.5 py-0.5 text-xs text-[#146C3B]">
+                <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-[#E7F6EE] px-2.5 py-0.5 text-xs text-[#146C3B]">
                   <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> Confirmado
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF3D6] px-2.5 py-0.5 text-xs text-[#7A4B00]">
+                <span className="mt-0.5 inline-flex items-center gap-1 rounded-full bg-[#FFF3D6] px-2.5 py-0.5 text-xs text-[#7A4B00]">
                   <MailWarning className="h-3.5 w-3.5" aria-hidden /> Sin confirmar
                 </span>
               )}
-            </dd>
+            </div>
+            {!emailVerified && (
+              <Button variant="soft" size="sm" className="ml-auto shrink-0" onClick={resend} loading={sending}>
+                Reenviar correo
+              </Button>
+            )}
           </div>
-        </dl>
-        {!emailVerified && (
-          <Button variant="soft" size="sm" className="mt-3" onClick={resend} loading={sending}>
-            Reenviar correo de confirmación
-          </Button>
-        )}
-        <form onSubmit={saveName} className="mt-6 space-y-3">
-          <Field label="Nombre" htmlFor="acc-name">
-            <Input id="acc-name" value={nameVal} onChange={(e) => setNameVal(e.target.value)} autoComplete="name" maxLength={60} />
-          </Field>
-          <Button type="submit" size="sm" loading={savingName}>
-            Guardar nombre
-          </Button>
-        </form>
-      </Panel>
-
-      {canPassword && !emailVerified && (
-        <Panel title="Contraseña">
-          <p className="text-sm text-muted-foreground">Confirma tu correo para poder cambiar tu contraseña. Usa el botón de reenviar de arriba si no te llegó el mensaje.</p>
-        </Panel>
-      )}
-      {canPassword && emailVerified && (
-        <Panel title="Contraseña">
-          <form onSubmit={savePassword} className="space-y-3">
-            <Field label="Contraseña actual" htmlFor="acc-cur">
-              <PasswordInput id="acc-cur" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} />
+          <form onSubmit={saveName} className="mt-4 flex items-end gap-2">
+            <Field label="Nombre" htmlFor="acc-name" className="min-w-0 flex-1">
+              <Input id="acc-name" value={nameVal} onChange={(e) => setNameVal(e.target.value)} autoComplete="name" maxLength={60} />
             </Field>
-            <Field label="Contraseña nueva" htmlFor="acc-new" hint="Mínimo 8 caracteres.">
-              <PasswordInput id="acc-new" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
-            </Field>
-            <Button type="submit" size="sm" loading={savingPw} disabled={!cur || !next}>
-              Cambiar contraseña
+            <Button type="submit" size="sm" loading={savingName} className="shrink-0">
+              Guardar
             </Button>
           </form>
         </Panel>
-      )}
 
-      <Panel title="Sesión">
+        {canPassword && (
+          <Panel title="Contraseña" className="sm:p-5">
+            {!emailVerified ? (
+              <p className="text-sm text-muted-foreground">Confirma tu correo para poder cambiar tu contraseña. Usa el botón de reenviar si no te llegó el mensaje.</p>
+            ) : (
+              <form onSubmit={savePassword} className="space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Actual" htmlFor="acc-cur">
+                    <PasswordInput id="acc-cur" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} />
+                  </Field>
+                  <Field label="Nueva" htmlFor="acc-new" hint="Mínimo 8 caracteres.">
+                    <PasswordInput id="acc-new" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+                  </Field>
+                </div>
+                <Button type="submit" size="sm" loading={savingPw} disabled={!cur || !next}>
+                  Cambiar contraseña
+                </Button>
+              </form>
+            )}
+          </Panel>
+        )}
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-white px-4 py-2.5 ring-1 ring-ink/5 sm:px-5">
         <Button variant="secondary" size="sm" onClick={logout}>
           Cerrar sesión
         </Button>
-      </Panel>
-
-      <Panel title="¿Necesitas ayuda?">
         <p className="text-sm text-muted-foreground">
-          Escríbenos a{" "}
+          ¿Ayuda? Escríbenos a{" "}
           <a href={`mailto:${SUPPORT_EMAIL}`} className="font-medium text-blueInk underline-offset-4 hover:underline">{SUPPORT_EMAIL}</a>
-          {" "}desde el correo de tu cuenta y te respondemos.
+          {" "}desde el correo de tu cuenta.
         </p>
-      </Panel>
+      </div>
 
       <CloseAccount pausedUntil={pausedUntil} />
     </div>
@@ -207,7 +206,7 @@ function CloseAccount({ pausedUntil }: { pausedUntil: number | null }) {
     );
 
   return (
-    <div className="pt-10">
+    <div className="pt-2">
       {step === 0 && (
         <button type="button" onClick={() => setStep(1)} className="inline-flex min-h-11 items-center text-xs text-muted-foreground underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
           ¿Quieres cerrar tu cuenta?
