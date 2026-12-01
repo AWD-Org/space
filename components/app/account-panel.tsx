@@ -143,7 +143,7 @@ export function AccountPanel({ name, email, emailVerified, pausedUntil }: { name
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-2xl bg-white px-4 py-2.5 ring-1 ring-ink/5 sm:px-5">
+      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 rounded-2xl bg-white px-4 py-3 text-center ring-1 ring-ink/5 sm:px-5">
         <Button variant="secondary" size="sm" onClick={logout}>
           Cerrar sesión
         </Button>
