@@ -3,12 +3,10 @@
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "@/lib/toast";
-import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
 import { FREE_PLAN, PLAN_LIMITS, PLAN_NAME, type PlanId } from "@/lib/plan";
 import type { SubscriptionStatus } from "@/lib/types";
-import { Panel } from "./shell";
 
 const PRICE: Record<PlanId, number> = { satelite: 0, cohete: 14_900, estacion: 34_900 };
 const ORDER: PlanId[] = ["satelite", "cohete", "estacion"];
@@ -52,29 +50,46 @@ export function PlanPanel({ plan, status, renewsAt, cancelAtPeriodEnd, hasStripe
   }
 
   const paid = plan !== "satelite";
+  const note =
+    courtesy ? "Tu cuenta tiene un plan de cortesía."
+    : paid && renewsAt
+      ? status === "past_due" ? "No pudimos cobrar tu última renovación. Actualiza tu tarjeta para no perder tu plan."
+        : cancelAtPeriodEnd ? `Tu plan termina el ${dateFmt.format(renewsAt)}.`
+        : `Se renueva el ${dateFmt.format(renewsAt)}.`
+      : "Cobramos cada mes y puedes cancelar al cierre del periodo.";
   return (
-    <Panel title="Tu plan" description={courtesy ? "Tu cuenta tiene un plan de cortesía." : "Cambia de plan cuando quieras. Cobramos cada mes y puedes cancelar al cierre del periodo."}>
-      <div className="grid gap-3 sm:grid-cols-3">
+    <section aria-labelledby="plan-title" className="rounded-2xl bg-white p-4 ring-1 ring-ink/5 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="min-w-0">
+          <h2 id="plan-title" className="font-display text-lg font-semibold text-ink">Tu plan</h2>
+          <p className={`text-sm ${status === "past_due" ? "text-destructive" : "text-muted-foreground"}`}>{note}</p>
+        </div>
+        {!courtesy && hasStripe && (
+          <Button variant="secondary" size="sm" loading={busy === "portal"} loadingText="Abriendo…" onClick={() => run("portal", "/api/billing/portal")}>
+            Administrar suscripción
+          </Button>
+        )}
+      </div>
+      <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
         {ORDER.map((id) => {
           const lim = id === "satelite" ? FREE_PLAN : PLAN_LIMITS[id];
           const current = id === plan;
+          const canBuy = !courtesy && !current && id !== "satelite" && !hasStripe;
           return (
-            <div key={id} className={`flex flex-col rounded-2xl p-4 ring-1 ${current ? "bg-primary/5 ring-primary/40" : "ring-ink/10"}`}>
-              <div className="flex items-baseline justify-between">
-                <h3 className="font-display text-base font-semibold text-ink">{PLAN_NAME[id]}</h3>
-                {current && <span className="text-xs font-medium text-primary">Tu plan</span>}
+            <div key={id} className={`flex flex-col rounded-xl p-3.5 ring-1 ${current ? "bg-primary/5 ring-primary/40" : "ring-ink/10"}`}>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display text-sm font-semibold text-ink">{PLAN_NAME[id]}</h3>
+                {current && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">Tu plan</span>}
               </div>
-              <p className="mt-1 text-2xl font-semibold text-ink">
+              <p className="mt-0.5 text-xl font-semibold text-ink">
                 {id === "satelite" ? "Gratis" : formatPrice(PRICE[id])}
-                {id !== "satelite" && <span className="text-sm font-normal text-muted-foreground"> /mes</span>}
+                {id !== "satelite" && <span className="text-xs font-normal text-muted-foreground"> /mes</span>}
               </p>
-              <ul className="mt-3 flex-1 space-y-1.5 text-sm text-ink/80">
-                {[`${lim.products} productos`, `${lim.categories} categorías`, `${lim.imagesPerProduct} fotos por producto`].map((t) => (
-                  <li key={t} className="flex items-center gap-2"><Check className="size-4 text-primary" aria-hidden />{t}</li>
-                ))}
-              </ul>
-              {!courtesy && !current && id !== "satelite" && !hasStripe && (
-                <Button className="mt-4" loading={busy === id} loadingText="Abriendo…" onClick={() => run(id, "/api/billing/checkout", { plan: id })}>
+              <p className="mt-1.5 flex-1 text-[13px] leading-snug text-ink/70">
+                {lim.products} productos · {lim.categories} categorías · {lim.imagesPerProduct} fotos por producto
+              </p>
+              {canBuy && (
+                <Button className="mt-3" size="sm" loading={busy === id} loadingText="Abriendo…" onClick={() => run(id, "/api/billing/checkout", { plan: id })}>
                   Elegir {PLAN_NAME[id]}
                 </Button>
               )}
@@ -82,17 +97,6 @@ export function PlanPanel({ plan, status, renewsAt, cancelAtPeriodEnd, hasStripe
           );
         })}
       </div>
-
-      {!courtesy && paid && renewsAt && (
-        <p className="mt-4 text-sm text-muted-foreground">
-          {status === "past_due" ? "No pudimos cobrar tu última renovación. Actualiza tu tarjeta para no perder tu plan." : cancelAtPeriodEnd ? `Tu plan termina el ${dateFmt.format(renewsAt)}.` : `Se renueva el ${dateFmt.format(renewsAt)}.`}
-        </p>
-      )}
-      {!courtesy && hasStripe && (
-        <Button className="mt-4" variant="secondary" loading={busy === "portal"} loadingText="Abriendo…" onClick={() => run("portal", "/api/billing/portal")}>
-          Administrar suscripción
-        </Button>
-      )}
-    </Panel>
+    </section>
   );
 }
