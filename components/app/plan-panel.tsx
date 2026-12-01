@@ -87,7 +87,7 @@ export function PlanPanel({ plan, status, renewsAt, cancelAtPeriodEnd, hasStripe
                 {id !== "satelite" && <span className="text-xs font-normal text-muted-foreground"> /mes</span>}
               </p>
               <p className="mt-1.5 flex-1 text-[13px] leading-snug text-ink/70">
-                {lim.products} productos · {lim.categories} categorías · {lim.imagesPerProduct} fotos por producto
+                {lim.products} productos · {lim.categories} categorías · {lim.imagesPerProduct} fotos por producto · estadísticas de {lim.statsDays === 365 ? "12 meses" : `${lim.statsDays} días`}
               </p>
               {canBuy && (
                 <Button className="mt-3" size="sm" loading={busy === id} loadingText="Abriendo…" onClick={() => run(id, "/api/billing/checkout", { plan: id })}>

@@ -28,10 +28,10 @@ export const FREE_PLAN: PlanLimits = {
 };
 
 /** Lo que cambia respecto al plan gratis en cada plan de pago. */
-export const PLAN_LIMITS: Record<PlanId, Pick<PlanLimits, "products" | "categories" | "imagesPerProduct">> = {
-  satelite: { products: FREE_PLAN.products, categories: FREE_PLAN.categories, imagesPerProduct: FREE_PLAN.imagesPerProduct },
-  cohete: { products: 200, categories: 25, imagesPerProduct: 8 },
-  estacion: { products: 500, categories: 50, imagesPerProduct: 10 },
+export const PLAN_LIMITS: Record<PlanId, Pick<PlanLimits, "products" | "categories" | "imagesPerProduct" | "statsDays">> = {
+  satelite: { products: FREE_PLAN.products, categories: FREE_PLAN.categories, imagesPerProduct: FREE_PLAN.imagesPerProduct, statsDays: FREE_PLAN.statsDays },
+  cohete: { products: 200, categories: 25, imagesPerProduct: 8, statsDays: 90 },
+  estacion: { products: 500, categories: 50, imagesPerProduct: 10, statsDays: 365 },
 };
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").trim().toLowerCase();
