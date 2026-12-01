@@ -74,7 +74,8 @@ export function PlanPanel({ plan, status, renewsAt, cancelAtPeriodEnd, hasStripe
         {ORDER.map((id) => {
           const lim = id === "satelite" ? FREE_PLAN : PLAN_LIMITS[id];
           const current = id === plan;
-          const canBuy = !courtesy && !current && id !== "satelite" && !hasStripe;
+          // Quien canceló conserva su cliente de Stripe pero ya no tiene suscripción vigente: puede contratar de nuevo.
+          const canBuy = !courtesy && !current && id !== "satelite" && !paid;
           return (
             <div key={id} className={`flex flex-col rounded-xl p-3.5 ring-1 ${current ? "bg-primary/5 ring-primary/40" : "ring-ink/10"}`}>
               <div className="flex items-center justify-between gap-2">

@@ -107,7 +107,7 @@ export function CategoriesSheet({ open, onOpenChange, categories, limit }: { ope
               </Button>
             </form>
           ) : (
-            <p className="mt-4 text-sm text-muted-foreground">Llegaste a {limit} categorías, el máximo del plan gratis.</p>
+            <p className="mt-4 text-sm text-muted-foreground">Llegaste a {limit} categorías, el máximo de tu plan.</p>
           )}
         </div>
       </SheetContent>

@@ -1,3 +1,4 @@
+import { limitsFor } from "@/lib/plan";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { backendReady } from "@/lib/db";
@@ -15,7 +16,8 @@ export default async function StartPage() {
   const user = await requireUser();
   const store = await getStore(user.uid);
   if (store?.status === "published") redirect("/app");
-  const [products, categories, limits] = store ? await Promise.all([listProducts(user.uid), listCategories(user.uid), getLimits()]) : [[], [], await getLimits()];
+  const [products, categories, base] = store ? await Promise.all([listProducts(user.uid), listCategories(user.uid), getLimits()]) : [[], [], await getLimits()];
+  const limits = store ? limitsFor(base, store) : base;
   const step = !store ? 1 : products.length === 0 ? 2 : 3;
   return (
     <Onboarding

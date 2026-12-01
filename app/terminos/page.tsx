@@ -43,6 +43,11 @@ export default function TermsPage() {
         El plan gratis incluye un número limitado de productos, fotos por producto y categorías. Los límites vigentes se muestran en tu panel y pueden cambiar con aviso previo.
       </p>
 
+      <h2>Planes de pago</h2>
+      <p>
+        Cohete y Estación se cobran cada mes con tarjeta a través de Stripe. Puedes cambiar de plan o cancelar cuando quieras desde Mi cuenta, en «Administrar suscripción». La cancelación aplica al cierre del periodo ya pagado y después tu cuenta vuelve al plan gratis: conservas tus productos, pero no podrás agregar más hasta estar dentro de los límites de ese plan. Los precios vigentes se muestran en tu panel y cualquier cambio se avisa con anticipación.
+      </p>
+
       <h2>Disponibilidad</h2>
       <p>Hacemos lo posible por mantener el servicio disponible, pero se ofrece tal cual y puede tener interrupciones. Te recomendamos conservar copia de tus fotos y datos.</p>
 
