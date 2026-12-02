@@ -45,7 +45,7 @@ export default function TermsPage() {
 
       <h2>Planes de pago y suscripción</h2>
       <p>
-        Los planes Cohete y Estación son de pago y funcionan por suscripción mensual. Antes de pagar verás el plan, el monto y la periodicidad. Todos los precios están en pesos mexicanos (MXN) y el monto que ves al pagar es el total que se cobra.
+        Los planes Cohete y Estación son de pago y funcionan por suscripción mensual. Antes de pagar verás el plan, el monto y la periodicidad. Todos los precios están en pesos mexicanos (MXN) y los precios incluyen IVA y el monto que ves al pagar es el total que se cobra. Por ahora no emitimos facturas (CFDI); tu recibo de pago te llega por correo desde Stripe.
       </p>
       <ul>
         <li><strong>Cobro recurrente.</strong> Al suscribirte autorizas expresamente un cargo automático cada mes a la tarjeta que registraste, por el monto del plan, en la misma fecha en que contrataste, hasta que canceles.</li>
