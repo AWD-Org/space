@@ -31,36 +31,36 @@ export function ctaSlots(total: number, sidebar: boolean) {
 }
 
 export function CtaCard({ slug, show }: { slug: string; show: string }) {
+  // El contenedor solo decide en qué rango de pantalla se ve; la tarjeta tiene su propio diseño dentro.
   return (
-    <aside
-      aria-label="Crea tu propio catálogo con Space"
-      className={cn(
-        "col-span-full min-h-[15rem] rounded-3xl bg-white p-6 shadow-[0_1px_0_rgba(30,31,36,0.04),0_8px_28px_-12px_rgba(30,31,36,0.18)] ring-1 ring-ink/5 sm:flex sm:min-h-0 sm:items-center sm:justify-between sm:gap-8 sm:p-8",
-        show
-      )}
-    >
-      <div className="min-w-0 sm:max-w-xl">
-        <p className="flex items-center justify-between gap-3 text-sm font-medium text-ink sm:justify-start">
-          ¿Tienes un negocio?
-          <Sparkles className="h-4 w-4 text-spaceBlue" aria-hidden />
-        </p>
-        <p className="mt-3 text-balance font-display text-2xl font-semibold leading-tight tracking-tight text-ink sm:text-3xl">
-          Tu negocio también merece su propio catálogo.
-        </p>
-        <p className="mt-2 text-muted-foreground">Créalo fácilmente y comparte tus productos con tus clientes.</p>
-      </div>
-      <div className="mt-5 sm:mt-0 sm:w-72 sm:shrink-0">
-        <a
-          href={spaceLink(slug, "tarjeta")}
-          target="_blank"
-          rel="noopener"
-          className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-blueInk px-5 text-base font-medium text-white hover:bg-blueInk/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blueInk"
-        >
-          Crear mi catálogo gratis
-          <ArrowRight className="h-4 w-4" aria-hidden />
-        </a>
-        <p className="mt-2 text-center text-sm text-muted-foreground">Se abre en otra pestaña, sin interrumpir tu navegación.</p>
-      </div>
-    </aside>
+    <div className={cn("col-span-full", show)}>
+      <aside
+        aria-label="Crea tu propio catálogo con Space"
+        className="min-h-[15rem] rounded-3xl bg-white p-6 shadow-[0_1px_0_rgba(30,31,36,0.04),0_8px_28px_-12px_rgba(30,31,36,0.18)] ring-1 ring-ink/5 sm:flex sm:min-h-0 sm:items-center sm:justify-between sm:gap-8 sm:p-8"
+      >
+        <div className="min-w-0 sm:max-w-xl">
+          <p className="flex items-center justify-between gap-3 text-sm font-medium text-ink sm:justify-start">
+            ¿Tienes un negocio?
+            <Sparkles className="h-4 w-4 text-spaceBlue" aria-hidden />
+          </p>
+          <p className="mt-3 text-balance font-display text-2xl font-semibold leading-tight tracking-tight text-ink sm:text-3xl">
+            Tu negocio también merece su propio catálogo.
+          </p>
+          <p className="mt-2 text-muted-foreground">Créalo fácilmente y comparte tus productos con tus clientes.</p>
+        </div>
+        <div className="mt-5 sm:mt-0 sm:w-72 sm:shrink-0">
+          <a
+            href={spaceLink(slug, "tarjeta")}
+            target="_blank"
+            rel="noopener"
+            className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-blueInk px-5 text-base font-medium text-white hover:bg-blueInk/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blueInk"
+          >
+            Crear mi catálogo gratis
+            <ArrowRight className="h-4 w-4" aria-hidden />
+          </a>
+          <p className="mt-2 text-center text-sm text-muted-foreground">Se abre en otra pestaña, sin interrumpir tu navegación.</p>
+        </div>
+      </aside>
+    </div>
   );
 }
