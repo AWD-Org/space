@@ -10,7 +10,7 @@ const securityHeaders = [
   { key: "Content-Security-Policy", value: "frame-ancestors 'self'; base-uri 'self'; object-src 'none'; form-action 'self'" },
   {
     key: "Content-Security-Policy-Report-Only",
-    value: "script-src 'self' 'unsafe-inline' https://apis.google.com https://accounts.google.com https://www.gstatic.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com",
+    value: "script-src 'self' 'unsafe-inline' https://apis.google.com https://accounts.google.com https://www.gstatic.com https://*.posthog.com; connect-src 'self' https://*.posthog.com https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com",
   },
   { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },
 ];
