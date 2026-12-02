@@ -49,6 +49,12 @@ export async function POST(req: NextRequest) {
       subscription_data: { metadata: { uid: user.uid, plan } },
       metadata: { uid: user.uid, plan },
       locale: "es-419",
+      // Cobro recurrente (LFPC art. 76 Bis): se informa monto, periodicidad y cómo cancelar antes de pagar.
+      custom_text: {
+        submit: {
+          message: `Al suscribirte aceptas un cobro automático cada mes con esta tarjeta hasta que canceles. Puedes cancelar cuando quieras desde Mi cuenta, en «Administrar suscripción»; conservas el plan hasta el cierre del periodo y no se vuelve a cobrar. Te avisamos por correo antes de cada renovación. Consulta los Términos de uso en ${SITE_URL}/terminos.`,
+        },
+      },
       allow_promotion_codes: false,
       success_url: `${SITE_URL}/app/cuenta?plan=ok`,
       cancel_url: `${SITE_URL}/app/cuenta?plan=cancelado`,

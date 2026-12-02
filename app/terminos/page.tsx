@@ -10,12 +10,12 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Términos de uso" updated="9 de octubre de 2026">
-      <p>Al crear una cuenta en Space® aceptas estos términos. Space es un servicio de AMOXTLI® (amoxtli.tech).</p>
+    <LegalPage title="Términos de uso" updated="1 de diciembre de 2026">
+      <p>Al crear una cuenta en Space® aceptas estos términos. Space® es un servicio de Amoxtli Tech (amoxtli.tech), quien lo opera y ofrece.</p>
 
       <h2>Qué es Space</h2>
       <p>
-        Una herramienta para publicar un catálogo digital con un link propio. Los clientes arman su pedido en el catálogo y lo envían por WhatsApp al vendedor. Space no procesa pagos, no cobra comisiones por venta y no interviene en la compra: el precio, el pago, la entrega y la garantía se acuerdan entre vendedor y comprador.
+        Una herramienta para publicar un catálogo digital con un link propio. Los clientes arman su pedido en el catálogo y lo envían por WhatsApp al vendedor. Space no procesa los pagos de tus ventas, no cobra comisiones por venta y no interviene en la compra: el precio, el pago, la entrega y la garantía se acuerdan entre vendedor y comprador.
       </p>
 
       <h2>Tu cuenta</h2>
@@ -43,9 +43,22 @@ export default function TermsPage() {
         El plan gratis incluye un número limitado de productos, fotos por producto y categorías. Los límites vigentes se muestran en tu panel y pueden cambiar con aviso previo.
       </p>
 
-      <h2>Planes de pago</h2>
+      <h2>Planes de pago y suscripción</h2>
       <p>
-        Cohete y Estación se cobran cada mes con tarjeta a través de Stripe. Puedes cambiar de plan o cancelar cuando quieras desde Mi cuenta, en «Administrar suscripción». La cancelación aplica al cierre del periodo ya pagado y después tu cuenta vuelve al plan gratis: conservas tus productos, pero no podrás agregar más hasta estar dentro de los límites de ese plan. Los precios vigentes se muestran en tu panel y cualquier cambio se avisa con anticipación.
+        Los planes Cohete y Estación son de pago y funcionan por suscripción mensual. Antes de pagar verás el plan, el monto y la periodicidad. Todos los precios están en pesos mexicanos (MXN) y el monto que ves al pagar es el total que se cobra.
+      </p>
+      <ul>
+        <li><strong>Cobro recurrente.</strong> Al suscribirte autorizas expresamente un cargo automático cada mes a la tarjeta que registraste, por el monto del plan, en la misma fecha en que contrataste, hasta que canceles.</li>
+        <li><strong>Pagos.</strong> Los procesa Stripe. Space no recibe ni guarda los datos de tu tarjeta.</li>
+        <li><strong>Aviso de renovación.</strong> Te avisaremos por correo al menos 5 días naturales antes de cada renovación, para que puedas cancelar sin ningún cargo.</li>
+        <li><strong>Cambio de plan.</strong> Puedes subir o bajar de plan en Mi cuenta, en «Administrar suscripción». Stripe calcula el ajuste y te lo muestra antes de confirmar.</li>
+        <li><strong>Cancelación.</strong> Cancelas cuando quieras desde el mismo lugar, sin penalización y sin llamar a nadie. La cancelación se registra al momento y ya no se hacen más cargos; conservas tu plan hasta el cierre del periodo que ya pagaste. No se reembolsa el periodo en curso.</li>
+        <li><strong>Al terminar el plan.</strong> Tu cuenta vuelve al plan gratis: conservas tus productos y tu catálogo, pero no podrás agregar más hasta estar dentro de los límites de ese plan.</li>
+        <li><strong>Pago fallido.</strong> Si un cobro no se puede completar, Stripe lo reintentará durante unos días y te avisaremos. Si no se logra, tu cuenta vuelve al plan gratis.</li>
+        <li><strong>Cambios de precio o de límites.</strong> Te avisaremos por correo con al menos 14 días de anticipación. Si no estás de acuerdo, puedes cancelar antes de que aplique y no se te cobrará el nuevo precio.</li>
+      </ul>
+      <p>
+        Si algún cobro te parece incorrecto, escríbenos a {SUPPORT_EMAIL} con el correo de tu cuenta y lo revisamos. También puedes acudir a la Procuraduría Federal del Consumidor (Profeco).
       </p>
 
       <h2>Disponibilidad</h2>
@@ -53,14 +66,14 @@ export default function TermsPage() {
 
       <h2>Responsabilidad</h2>
       <p>
-        AMOXTLI® no es parte de las ventas entre vendedores y compradores y no responde por ellas. En la medida que la ley lo permita, nuestra responsabilidad se limita al valor pagado por el servicio, que en el plan gratis es cero.
+        Amoxtli Tech no es parte de las ventas entre vendedores y compradores y no responde por ellas. En la medida que la ley lo permita, nuestra responsabilidad se limita al valor que hayas pagado por el servicio en los 12 meses anteriores al hecho, que en el plan gratis es cero. Esto no limita los derechos que la Ley Federal de Protección al Consumidor te reconoce.
       </p>
 
       <h2>Cierre de cuenta</h2>
       <p>Puedes pedir que eliminemos tu cuenta y tu catálogo escribiendo a {SUPPORT_EMAIL}. El tratamiento de tus datos se describe en el Aviso de privacidad.</p>
 
       <h2>Cambios y ley aplicable</h2>
-      <p>Podemos actualizar estos términos y publicaremos la versión vigente aquí. Se rigen por las leyes de los Estados Unidos Mexicanos.</p>
+      <p>Podemos actualizar estos términos y publicaremos la versión vigente aquí. Se rigen por las leyes de los Estados Unidos Mexicanos; para cualquier controversia, las partes se someten a los tribunales competentes de la Ciudad de México, salvo que la ley te permita acudir a otro lugar o ante Profeco.</p>
     </LegalPage>
   );
 }
