@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { isSoldOut } from "@/lib/options";
 import { BagProvider, itemKey, useBag } from "./bag";
 import { ProductCard } from "./product-card";
+import { CtaCard, ctaSlots, spaceLink } from "./cta-card";
 import { SocialIcon } from "./social-icon";
 import { cleanSocials, SOCIAL_INFO, SOCIAL_ORDER } from "@/lib/socials";
 import { FilterSidebar } from "./filter-sidebar";
@@ -177,6 +178,8 @@ function CatalogInner({ store, categories, products, initialProductSlug, track: 
   const hasSoldOut = products.some((p) => isSoldOut(p));
   const showSidebar = categoryOptions.length > 0 || hasSoldOut || hasNew || pricedCount > 1;
   const filtering = Boolean(normalized) || cats.length > 0 || onlyAvailable || onlyNew || minPrice !== "" || maxPrice !== "";
+  // Tarjeta de captación: solo en catálogos públicos, sin búsqueda ni filtros activos.
+  const ctaSlotMap = !ownerPreview && shouldTrack && !filtering ? ctaSlots(visible.length, showSidebar) : new Map<number, string[]>();
   function clearFilters() {
     setQuery("");
     setCats([]);
@@ -476,7 +479,12 @@ function CatalogInner({ store, categories, products, initialProductSlug, track: 
             ) : (
               <div className={cn("grid grid-cols-2 gap-x-2.5 gap-y-7 sm:grid-cols-3 sm:gap-x-4 sm:gap-y-10", showSidebar ? "lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5" : "lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6")}>
                 {visible.map((p, i) => (
-                  <ProductCard key={p.id} product={p} isNew={hasNew && isNewProduct(p.createdAt, now)} onOpen={() => open(p)} canOrder={canOrder} priority={i < 4} fit={store.imageFit} />
+                  <React.Fragment key={p.id}>
+                    {ctaSlotMap.get(i)?.map((show) => (
+                      <CtaCard key={show} slug={store.slug} show={show} />
+                    ))}
+                    <ProductCard product={p} isNew={hasNew && isNewProduct(p.createdAt, now)} onOpen={() => open(p)} canOrder={canOrder} priority={i < 4} fit={store.imageFit} />
+                  </React.Fragment>
                 ))}
               </div>
             )}
@@ -485,7 +493,7 @@ function CatalogInner({ store, categories, products, initialProductSlug, track: 
       </main>
 
       <footer className={cn(WRAP, "mt-16 text-center text-sm text-muted-foreground")}>
-        <Link href="/?ref=catalogo" className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 hover:text-ink">
+        <Link href={spaceLink(store.slug, "footer")} className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 py-2 hover:text-ink">
           <svg viewBox="0 0 64 64" className="h-3.5 w-3.5" aria-hidden>
             <path d="M32 8l8 16 16 8-16 8-8 16-8-16-16-8 16-8z" fill="#4F6BFF" />
           </svg>
