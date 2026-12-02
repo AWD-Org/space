@@ -66,7 +66,7 @@ export function VisitsChart({ series, height = 144, label }: { series: DayPoint[
                   onFocus={() => setActive(i)}
                   onBlur={() => setActive(null)}
                   onClick={() => setActive(i)}
-                  className="group relative flex h-full min-w-0 flex-1 flex-col justify-end outline-none"
+                  className="group relative flex h-full min-w-0 flex-1 flex-col justify-end outline-none [@media(pointer:coarse)]:pointer-events-none"
                 >
                   {showValues && d.views > 0 && <span className="mb-0.5 text-center text-[11px] font-medium leading-none tabular-nums text-ink">{d.views}</span>}
                   <span
