@@ -52,28 +52,42 @@ export function VisitsChart({ series, height = 144, label }: { series: DayPoint[
           ))}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="relative touch-pan-y" style={{ height }} onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)} onPointerDown={pick} onPointerMove={pick}>
+          <div
+            className="relative touch-pan-y rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-spaceBlue/50"
+            style={{ height }}
+            role="group"
+            tabIndex={0}
+            aria-label="Visitas por día. Usa las flechas izquierda y derecha para recorrer los días."
+            onFocus={() => setActive((a) => a ?? n - 1)}
+            onBlur={() => setActive(null)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                e.preventDefault();
+                setActive((a) => Math.max(0, Math.min(n - 1, (a ?? n - 1) + (e.key === "ArrowLeft" ? -1 : 1))));
+              } else if (e.key === "Home" || e.key === "End") {
+                e.preventDefault();
+                setActive(e.key === "Home" ? 0 : n - 1);
+              }
+            }}
+            onPointerLeave={(e) => e.pointerType === "mouse" && setActive(null)} onPointerDown={pick} onPointerMove={pick}>
             {ticks.map((_, i) => (
               <div key={i} aria-hidden className={cn("pointer-events-none absolute inset-x-0 border-t", i === 2 ? "border-ink/15" : "border-dashed border-ink/10")} style={{ top: `${(i / 2) * 100}%` }} />
             ))}
             <div className={cn("relative flex h-full items-end", n > 30 ? "gap-[2px]" : "gap-1")}>
               {series.map((d, i) => (
-                <button
+                <div
                   key={d.date}
-                  type="button"
-                  aria-label={`${longFmt.format(at(d.date))}: ${plural(d.views, "visita", "visitas")}, ${plural(d.orders, "pedido enviado", "pedidos enviados")}`}
+                  aria-hidden
                   onPointerEnter={(e) => e.pointerType === "mouse" && setActive(i)}
-                  onFocus={() => setActive(i)}
-                  onBlur={() => setActive(null)}
                   onClick={() => setActive(i)}
-                  className="group relative flex h-full min-w-0 flex-1 flex-col justify-end outline-none [@media(pointer:coarse)]:pointer-events-none"
+                  className="group relative flex h-full min-w-0 flex-1 flex-col justify-end"
                 >
                   {showValues && d.views > 0 && <span className="mb-0.5 text-center text-[11px] font-medium leading-none tabular-nums text-ink">{d.views}</span>}
                   <span
-                    className={cn("block w-full rounded-t-[3px] transition-colors", d.views ? (active === i ? "bg-blueInk" : "bg-spaceBlue") : "bg-ink/10", "group-focus-visible:ring-2 group-focus-visible:ring-spaceBlue/50")}
+                    className={cn("block w-full rounded-t-[3px] transition-colors", d.views ? (active === i ? "bg-blueInk" : "bg-spaceBlue") : "bg-ink/10")}
                     style={{ height: d.views ? `${Math.max(3, (d.views / top) * (showValues ? 88 : 100))}%` : "2px" }}
                   />
-                </button>
+                </div>
               ))}
             </div>
           </div>
