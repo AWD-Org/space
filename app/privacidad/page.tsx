@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Aviso de privacidad" updated="1 de diciembre de 2026">
+    <LegalPage title="Aviso de privacidad" updated="2 de diciembre de 2026">
       <p>
         Space® es un servicio de Amoxtli Tech (amoxtli.tech) para crear catálogos digitales y recibir pedidos por WhatsApp. Amoxtli Tech es responsable del tratamiento de los datos personales descritos aquí, conforme a la Ley Federal de Protección de Datos Personales en Posesión de los Particulares.
       </p>
@@ -48,12 +48,16 @@ export default function PrivacyPage() {
       <p>
         Usamos una cookie técnica de sesión (necesaria para que permanezcas dentro de tu panel) y almacenamiento local para recordar la bolsa del comprador. No usamos cookies de publicidad.
       </p>
+      <p>
+        En la página de inicio y en el registro medimos las visitas de forma agregada (por ejemplo, de qué enlace llegas y si abres el registro) con PostHog, sin cookies ni almacenamiento en tu dispositivo y sin fines publicitarios. Los catálogos de las tiendas no cargan ninguna herramienta de análisis de terceros.
+      </p>
 
       <h2>Con quién compartimos los datos</h2>
       <p>No vendemos datos personales. Para operar el servicio usamos proveedores que los procesan por cuenta de Amoxtli Tech:</p>
       <ul>
         <li>Google (Firebase Authentication y Firestore): cuentas y base de datos.</li>
         <li>Netlify: alojamiento del sitio.</li>
+        <li>PostHog: analítica agregada de la página de inicio y del registro.</li>
         <li>Resend: envío de los correos de la cuenta.</li>
         <li>Stripe: cobro de las suscripciones y avisos de pago. Stripe trata los datos de pago como responsable independiente, bajo su propio aviso de privacidad.</li>
       </ul>
