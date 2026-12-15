@@ -1,6 +1,7 @@
 import "server-only";
 import Stripe from "stripe";
 import { PLAN_NAME, type PlanId } from "@/lib/plan";
+import type { BillingInterval } from "@/lib/plan-prices";
 
 export type PaidPlan = Exclude<PlanId, "satelite">;
 
@@ -13,19 +14,25 @@ export function getStripe(): Stripe | null {
   return client;
 }
 
-/** Ids de precio por plan (variables de entorno; cambian si se abre otra cuenta de Stripe). */
-export function priceIdFor(plan: PaidPlan): string | null {
-  const v = plan === "cohete" ? process.env.STRIPE_PRICE_COHETE : process.env.STRIPE_PRICE_ESTACION;
+/** Ids de precio por plan y periodo (variables de entorno; cambian si se abre otra cuenta de Stripe). */
+export function priceIdFor(plan: PaidPlan, interval: BillingInterval = "monthly"): string | null {
+  const e = process.env;
+  const v =
+    interval === "annual"
+      ? plan === "cohete" ? e.STRIPE_PRICE_COHETE_ANUAL : e.STRIPE_PRICE_ESTACION_ANUAL
+      : plan === "cohete" ? e.STRIPE_PRICE_COHETE : e.STRIPE_PRICE_ESTACION;
   return (v ?? "").trim() || null;
 }
 
-/** Plan al que corresponde un id de precio de Stripe. */
-export function planForPrice(priceId: string | undefined | null): PaidPlan | null {
+/** Plan y periodo a los que corresponde un id de precio de Stripe. */
+export function planForPrice(priceId: string | undefined | null): { plan: PaidPlan; interval: BillingInterval } | null {
   if (!priceId) return null;
-  if (priceId === priceIdFor("cohete")) return "cohete";
-  if (priceId === priceIdFor("estacion")) return "estacion";
+  for (const plan of ["cohete", "estacion"] as const) {
+    for (const interval of ["monthly", "annual"] as const) {
+      if (priceId === priceIdFor(plan, interval)) return { plan, interval };
+    }
+  }
   return null;
 }
 
-export const PLAN_PRICE_CENTS: Record<PaidPlan, number> = { cohete: 14_900, estacion: 34_900 };
 export const planLabel = (p: PaidPlan) => PLAN_NAME[p];

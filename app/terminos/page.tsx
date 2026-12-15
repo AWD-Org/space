@@ -45,14 +45,14 @@ export default function TermsPage() {
 
       <h2>Planes de pago y suscripción</h2>
       <p>
-        Los planes Cohete y Estación son de pago y funcionan por suscripción mensual. Antes de pagar verás el plan, el monto y la periodicidad. Todos los precios están en pesos mexicanos (MXN) y los precios incluyen IVA y el monto que ves al pagar es el total que se cobra. Por ahora no emitimos facturas (CFDI); tu recibo de pago te llega por correo desde Stripe.
+        Los planes Cohete y Estación son de pago y funcionan por suscripción, con pago mensual o anual a tu elección. Antes de pagar verás el plan, el monto y la periodicidad. Todos los precios están en pesos mexicanos (MXN) y los precios incluyen IVA y el monto que ves al pagar es el total que se cobra. Por ahora no emitimos facturas (CFDI); tu recibo de pago te llega por correo desde Stripe.
       </p>
       <ul>
-        <li><strong>Cobro recurrente.</strong> Al suscribirte autorizas expresamente un cargo automático cada mes a la tarjeta que registraste, por el monto del plan, en la misma fecha en que contrataste, hasta que canceles.</li>
+        <li><strong>Cobro recurrente.</strong> Al suscribirte autorizas expresamente un cargo automático cada mes o cada año, según el periodo que elijas, a la tarjeta que registraste, por el monto del plan, en la misma fecha en que contrataste, hasta que canceles.</li>
         <li><strong>Pagos.</strong> Los procesa Stripe. Space no recibe ni guarda los datos de tu tarjeta.</li>
         <li><strong>Aviso de renovación.</strong> Te avisaremos por correo al menos 5 días naturales antes de cada renovación, para que puedas cancelar sin ningún cargo.</li>
         <li><strong>Cambio de plan.</strong> Puedes subir o bajar de plan en Mi cuenta, en «Administrar suscripción». Stripe calcula el ajuste y te lo muestra antes de confirmar.</li>
-        <li><strong>Cancelación.</strong> Cancelas cuando quieras desde el mismo lugar, sin penalización y sin llamar a nadie. La cancelación se registra al momento y ya no se hacen más cargos; conservas tu plan hasta el cierre del periodo que ya pagaste. No se reembolsa el periodo en curso.</li>
+        <li><strong>Cancelación.</strong> Cancelas cuando quieras desde el mismo lugar, sin penalización y sin llamar a nadie. La cancelación se registra al momento y ya no se hacen más cargos; conservas tu plan hasta el cierre del periodo que ya pagaste. No se reembolsa el periodo en curso; si pagaste un año, conservas el plan hasta que termine ese año.</li>
         <li><strong>Al terminar el plan.</strong> Tu cuenta vuelve al plan gratis: conservas tus productos y tu catálogo, pero no podrás agregar más hasta estar dentro de los límites de ese plan.</li>
         <li><strong>Pago fallido.</strong> Si un cobro no se puede completar, Stripe lo reintentará durante unos días y te avisaremos. Si no se logra, tu cuenta vuelve al plan gratis.</li>
         <li><strong>Cambios de precio o de límites.</strong> Te avisaremos por correo con al menos 14 días de anticipación. Si no estás de acuerdo, puedes cancelar antes de que aplique y no se te cobrará el nuevo precio.</li>

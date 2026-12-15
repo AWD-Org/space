@@ -6,7 +6,8 @@ import { refreshStore } from "@/lib/actions/helpers";
 import type { Store, Subscription, SubscriptionStatus } from "@/lib/types";
 import { PLAN_NAME } from "@/lib/plan";
 import { enforcePlanLimits } from "./enforce";
-import { PLAN_PRICE_CENTS, planForPrice } from "./stripe";
+import { priceCents } from "@/lib/plan-prices";
+import { planForPrice } from "./stripe";
 
 function statusOf(s: Stripe.Subscription.Status): SubscriptionStatus {
   if (s === "active") return "active";
@@ -32,8 +33,9 @@ export async function syncSubscription(sub: Stripe.Subscription, uidHint?: strin
   if (current && current !== sub.id && statusOf(sub.status) === "canceled") return "ignored";
 
   const item = sub.items.data[0];
-  const plan = planForPrice(item?.price.id);
-  if (!plan) return "ignored";
+  const match = planForPrice(item?.price.id);
+  if (!match) return "ignored";
+  const { plan, interval } = match;
   const periodEnd = (item as unknown as { current_period_end?: number })?.current_period_end ?? (sub as unknown as { current_period_end?: number }).current_period_end;
   const customer = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
   const status = statusOf(sub.status);
@@ -44,9 +46,9 @@ export async function syncSubscription(sub: Stripe.Subscription, uidHint?: strin
     planName: PLAN_NAME[plan],
     status,
     renewsAt: periodEnd ? periodEnd * 1000 : null,
-    amountCents: item?.price.unit_amount ?? PLAN_PRICE_CENTS[plan],
+    amountCents: item?.price.unit_amount ?? priceCents(plan, interval),
     note: "Cobro con Stripe",
-    billing: "monthly",
+    billing: interval,
     stripeCustomerId: customer,
     stripeSubscriptionId: sub.id,
     cancelAtPeriodEnd: sub.cancel_at_period_end,
