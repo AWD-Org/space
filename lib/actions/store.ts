@@ -6,6 +6,7 @@ import { getLimits, getStore, listProducts, slugPath, storePath } from "@/lib/da
 import { DEFAULT_DELIVERY } from "@/lib/delivery";
 import { brandProblem, slugProblem, slugify } from "@/lib/slug";
 import { createStoreSchema, firstError, updateStoreSchema } from "@/lib/validators";
+import { effectivePlan } from "@/lib/plan";
 import type { ActionResult, Store } from "@/lib/types";
 import { refreshStore, run, UserError } from "./helpers";
 
@@ -81,6 +82,10 @@ export async function updateStore(input: Record<string, unknown>): Promise<Actio
     if (parsed.data.name !== undefined && parsed.data.name !== store.name) {
       const problem = brandProblem(parsed.data.name, user.email);
       if (problem) throw new UserError(problem);
+    }
+    // Con el plan gratis la tarjeta de Space siempre se ve: el servidor no deja ocultarla aunque la petición lo pida.
+    if (parsed.data.hideSpaceCard && effectivePlan(store) === "satelite") {
+      throw new UserError("Ocultar la tarjeta de Space es parte de los planes de pago.");
     }
     const db = await getDb();
     await db.update(storePath(user.uid), { ...parsed.data, updatedAt: Date.now() });

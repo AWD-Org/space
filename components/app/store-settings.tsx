@@ -13,6 +13,8 @@ import { PhoneInput } from "@/components/ui/phone-input";
 import { SaveBar } from "./save-bar";
 import { Input, Textarea } from "@/components/ui/input";
 import { Field } from "@/components/ui/field";
+import { Switch } from "@/components/ui/switch";
+import { LockedHint } from "./upgrade-hint";
 import { changeSlug, setPublished, updateStore } from "@/lib/actions/store";
 import { uploadImage } from "@/lib/client/upload";
 import { PAYMENT_LABEL, prettyWhatsapp } from "@/lib/format";
@@ -26,7 +28,7 @@ import type { DeliveryMethod, PaymentMethod, Store } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Panel } from "./shell";
 
-export function StoreSettings({ store, host, slugDays }: { store: Store; host: string; slugDays: number }) {
+export function StoreSettings({ store, host, slugDays, canHideSpaceCard }: { store: Store; host: string; slugDays: number; canHideSpaceCard: boolean }) {
   const router = useRouter();
   const [slug, setSlug] = React.useState(store.slug);
   const [logoBusy, setLogoBusy] = React.useState(false);
@@ -44,8 +46,9 @@ export function StoreSettings({ store, host, slugDays }: { store: Store; host: s
       youtube: displaySocial("youtube", store.socials?.youtube),
       accent: store.accent,
       imageFit: store.imageFit ?? "cover",
+      hideSpaceCard: canHideSpaceCard && Boolean(store.hideSpaceCard),
     }),
-    [store]
+    [store, canHideSpaceCard]
   );
   const {
     register,
@@ -62,10 +65,13 @@ export function StoreSettings({ store, host, slugDays }: { store: Store; host: s
   const deliveries = watch("deliveryMethods");
   const accent = watch("accent");
   const imageFit = watch("imageFit");
+  const hideSpaceCard = watch("hideSpaceCard");
 
   const save = handleSubmit(
     async (v) => {
-      const { instagram, facebook, tiktok, youtube, ...rest } = v;
+      // Con el plan gratis la tarjeta no se puede ocultar: no se manda el campo (así, si luego vuelve a un plan de pago, se conserva su elección).
+      const { instagram, facebook, tiktok, youtube, hideSpaceCard: hide, ...base } = v;
+      const rest = canHideSpaceCard ? { ...base, hideSpaceCard: hide } : base;
       const res = await toast.task(() => safe(() => updateStore({ ...rest, socials: { instagram, facebook, tiktok, youtube } })), { loading: "Guardando cambios…", success: "Tu tienda quedó actualizada." });
       if (!res.ok) return;
       reset(v);
@@ -168,6 +174,28 @@ export function StoreSettings({ store, host, slugDays }: { store: Store; host: s
                   </button>
                 ))}
               </div>
+            </div>
+            <div>
+              <p className="mb-2 text-sm font-medium text-ink">Tarjeta de Space</p>
+              {canHideSpaceCard ? (
+                <label className="flex items-center justify-between gap-3 rounded-xl bg-cloud px-4 py-3">
+                  <span>
+                    <span className="block text-sm font-medium text-ink">Mostrar la tarjeta de Space en mi catálogo</span>
+                    <span className="block text-sm text-muted-foreground">Es el recuadro “Crea tu propio catálogo” que sale entre tus productos. Apágalo para que tus clientes no lo vean.</span>
+                  </span>
+                  <Switch checked={!hideSpaceCard} onCheckedChange={(on) => setValue("hideSpaceCard", !on, { shouldDirty: true })} aria-label="Mostrar la tarjeta de Space en mi catálogo" />
+                </label>
+              ) : (
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-cloud px-4 py-3">
+                  <span>
+                    <span className="block text-sm font-medium text-ink">Siempre visible en el plan gratis</span>
+                    <span className="block text-sm text-muted-foreground">Es el recuadro “Crea tu propio catálogo” que sale entre tus productos. Con un plan de pago puedes ocultarlo.</span>
+                  </span>
+                  <LockedHint align="end" message="Ocultar la tarjeta de Space es parte de los planes de pago.">
+                    Ocultar
+                  </LockedHint>
+                </div>
+              )}
             </div>
           </div>
         </Panel>

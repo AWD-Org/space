@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { getDb } from "@/lib/db";
-import { FREE_PLAN, limitsFor, type PlanLimits } from "@/lib/plan";
+import { effectivePlan, FREE_PLAN, limitsFor, type PlanLimits } from "@/lib/plan";
 import { todayKey } from "@/lib/format";
 import type { Category, DayStats, Product, Sale, Store } from "@/lib/types";
 import { withOptions } from "@/lib/options";
@@ -98,7 +98,9 @@ async function loadCatalogBySlug(slug: string, includeDraft: boolean): Promise<P
   const shown = products
     .filter((p) => p.visible && !p.planLocked)
     .map((p) => withOptions({ ...p, categoryId: p.categoryId && lockedCats.has(p.categoryId) ? null : p.categoryId, images: p.images.slice(0, maxImages) }));
-  return { store, categories: categories.filter((c) => !c.planLocked), products: shown };
+  // La tarjeta de Space solo se puede ocultar con un plan de pago vigente; con el gratis siempre se ve.
+  const hideSpaceCard = Boolean(store.hideSpaceCard) && effectivePlan(store) !== "satelite";
+  return { store: { ...store, hideSpaceCard }, categories: categories.filter((c) => !c.planLocked), products: shown };
 }
 
 /**
