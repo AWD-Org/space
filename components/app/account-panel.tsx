@@ -226,7 +226,7 @@ function CloseAccount({ pausedUntil }: { pausedUntil: number | null }) {
             <Button variant="ghost" size="sm" onClick={() => setStep(0)}>
               Mejor me quedo
             </Button>
-            <button type="button" onClick={() => setStep(2)} className="text-xs text-muted-foreground underline underline-offset-2 hover:text-ink">
+            <button type="button" onClick={() => setStep(2)} className="inline-flex min-h-11 items-center text-xs text-muted-foreground underline underline-offset-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
               Prefiero eliminar mi cuenta
             </button>
           </div>
