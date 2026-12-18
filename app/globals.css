@@ -119,6 +119,15 @@ html.lenis body {
 }
 
 
+/* Admin: barra de progreso al navegar o filtrar. Aparece tras una breve espera para no parpadear en cargas rápidas. */
+@keyframes admin-bar-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes admin-bar-run { 0% { transform: translateX(-100%); } 100% { transform: translateX(260%); } }
+.admin-bar { animation: admin-bar-in 0.2s ease-out 0.15s both; }
+.admin-bar > span { animation: admin-bar-run 1.1s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .admin-bar > span { animation: none; transform: none; width: 100%; opacity: 0.6; }
+}
+
 /* ── Movimiento del panel y de los diálogos ──────────────────────────────
    Una sola familia de curvas: entra rápido y se asienta suave; sale más corto que entra.
    Se animan las propiedades individuales translate/scale para no pisar el centrado de Tailwind. */
