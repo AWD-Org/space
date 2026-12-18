@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/app/shell";
 import { AccountPanel } from "@/components/app/account-panel";
 import { PlanPanel } from "@/components/app/plan-panel";
 import { BILLING_ENABLED } from "@/lib/env";
-import { effectivePlan } from "@/lib/plan";
+import { effectivePlan, pastDueDeadline } from "@/lib/plan";
 
 export const metadata: Metadata = { title: "Mi cuenta" };
 
@@ -24,6 +24,7 @@ export default async function AccountPage() {
             cancelAtPeriodEnd={Boolean(store.subscription?.cancelAtPeriodEnd)}
             hasStripe={Boolean(store.subscription?.stripeCustomerId)}
             courtesy={Boolean(store.subscription?.courtesy)}
+            pastDueUntil={store.subscription?.status === "past_due" ? pastDueDeadline(store.subscription) : null}
           />
         </div>
       )}

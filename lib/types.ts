@@ -26,6 +26,8 @@ export interface Subscription {
   stripeSubscriptionId?: string;
   /** La suscripción termina al cierre del periodo (el cliente ya canceló). */
   cancelAtPeriodEnd?: boolean;
+  /** Desde cuándo está con pago pendiente (ms). Tras los días de gracia el plan de pago deja de contar. */
+  pastDueSince?: number;
   updatedAt: number;
 }
 
@@ -56,8 +58,8 @@ export interface Store {
   subscription?: Subscription;
   /** Límites especiales puestos a mano por el superadmin (vacío = el del plan). Se aplican en el servidor encima del plan. */
   limitOverrides?: { products?: number; categories?: number; imagesPerProduct?: number } | null;
-  /** `locked`: productos fuera del plan (no cuentan contra el límite ni se muestran). */
-  counts: { products: number; categories: number; locked?: number };
+  /** `locked` y `categoriesLocked`: productos y categorías fuera del plan (no cuentan contra el límite ni se muestran). */
+  counts: { products: number; categories: number; locked?: number; categoriesLocked?: number };
   slugChangedAt: number | null;
   /** Tutorial del panel: qué pantallas ya vio la persona (se guarda en su cuenta, no en una cookie). */
   tutorial?: { enabled?: boolean; seen?: Record<string, number> };
@@ -69,6 +71,8 @@ export interface Category {
   id: string;
   name: string;
   order: number;
+  /** Quedó fuera del plan vigente: no se muestra en el catálogo ni cuenta contra el límite. */
+  planLocked?: boolean;
 }
 
 /** Opciones de un producto (talla, tamaño, sabor…): nombre libre; la persona elige un valor de cada una. */

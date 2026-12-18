@@ -6,7 +6,7 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Lock, Power, Trash2 } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { safe } from "@/lib/client/safe-action";
@@ -15,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Field } from "@/components/ui/field";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { categoryFormSchema, categoryNameSchema, type CategoryFormValues } from "@/lib/validators";
-import { createCategory, deleteCategory, renameCategory, reorderCategories } from "@/lib/actions/category";
+import { createCategory, deleteCategory, renameCategory, reorderCategories, setCategoryLock } from "@/lib/actions/category";
 import type { Category } from "@/lib/types";
 
 export function CategoriesSheet({ open, onOpenChange, categories, limit, upgrade = null }: { open: boolean; onOpenChange: (o: boolean) => void; categories: Category[]; limit: number; upgrade?: UpgradeInfo | null }) {
@@ -31,6 +31,17 @@ export function CategoriesSheet({ open, onOpenChange, categories, limit, upgrade
     formState: { errors, isSubmitting },
   } = useForm<CategoryFormValues>({ resolver: zodResolver(categoryFormSchema), mode: "onSubmit", defaultValues: { name: "" } });
   React.useEffect(() => setList(categories), [categories]);
+  const lockedCount = list.filter((c) => c.planLocked).length;
+  const activeCount = list.length - lockedCount;
+  const canActivate = activeCount < limit;
+
+  async function changeLock(c: Category, locked: boolean) {
+    const res = await safe(() => setCategoryLock(c.id, locked));
+    if (!res.ok) return toast.error(res.error);
+    setList((l) => l.map((x) => (x.id === c.id ? { ...x, planLocked: locked } : x)));
+    toast.success(locked ? `“${c.name}” quedó fuera de tu plan.` : `“${c.name}” ya está en tu plan.`);
+    router.refresh();
+  }
 
   const add = handleSubmit(async (v) => {
     const res = await safe(() => createCategory(v.name));
@@ -74,11 +85,21 @@ export function CategoriesSheet({ open, onOpenChange, categories, limit, upgrade
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent title="Categorías" description={`Agrupan tu catálogo en pestañas. Hasta ${limit}.`} side="bottom">
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6 pt-4 sm:px-6">
+          {lockedCount > 0 && (
+            <p role="status" className="mb-3 rounded-xl bg-cloud px-3 py-2 text-sm text-ink">
+              Tu plan cubre {limit} categorías activas y {lockedCount} {lockedCount === 1 ? "quedó fuera" : "quedaron fuera"}. No se ven en tu catálogo y sus productos aparecen sin categoría. Desactiva otra para activar una de ellas, o mejora tu plan.
+            </p>
+          )}
           {list.length > 0 && (
             <ul className="space-y-2">
               {list.map((c, i) => (
                 <li key={c.id} className="flex items-center gap-2">
                   <div className="min-w-0 flex-1">
+                    {c.planLocked && (
+                      <p className="mb-1 flex items-center gap-1 text-xs text-muted-foreground">
+                        <Lock className="h-3.5 w-3.5" aria-hidden /> Fuera de tu plan
+                      </p>
+                    )}
                     <Input defaultValue={c.name} onBlur={(e) => rename(c.id, e.target.value)} aria-label={`Nombre de la categoría ${c.name}`} autoCapitalize="words" enterKeyHint="done" aria-invalid={renameError?.id === c.id} className="h-11" />
                     {renameError?.id === c.id && (
                       <p role="alert" className="mt-1 text-sm text-destructive">
@@ -86,6 +107,17 @@ export function CategoriesSheet({ open, onOpenChange, categories, limit, upgrade
                       </p>
                     )}
                   </div>
+                  {c.planLocked ? (
+                    <Button type="button" variant="ghost" size="icon" onClick={() => changeLock(c, false)} disabled={!canActivate} aria-label={`Activar en mi plan: ${c.name}`} title={canActivate ? "Activar en mi plan" : "No hay lugar en tu plan: desactiva otra categoría o mejora tu plan"}>
+                      <Power />
+                    </Button>
+                  ) : (
+                    lockedCount > 0 && (
+                      <Button type="button" variant="ghost" size="icon" onClick={() => changeLock(c, true)} aria-label={`Desactivar para liberar lugar: ${c.name}`} title="Desactivar para liberar lugar">
+                        <Lock />
+                      </Button>
+                    )
+                  )}
                   <Button type="button" variant="ghost" size="icon" onClick={() => move(i, -1)} disabled={i === 0} aria-label={`Subir ${c.name}`}>
                     <ArrowUp />
                   </Button>
@@ -99,7 +131,7 @@ export function CategoriesSheet({ open, onOpenChange, categories, limit, upgrade
               ))}
             </ul>
           )}
-          {list.length < limit ? (
+          {activeCount < limit ? (
             <form onSubmit={add} className="mt-4 flex items-start gap-2" noValidate>
               <Field label="Nueva categoría" className="min-w-0 flex-1" error={errors.name?.message}>
                 <Input {...register("name")} placeholder="Ej. Postres, Pulseras, Bebidas" autoCapitalize="words" enterKeyHint="done" aria-invalid={!!errors.name} maxLength={30} className="h-11" />

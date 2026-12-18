@@ -20,6 +20,8 @@ export interface PlanPanelProps {
   /** Cuenta con cobro de Stripe (puede abrir el portal). */
   hasStripe: boolean;
   courtesy: boolean;
+  /** Con el cobro pendiente: hasta cuándo se conserva el plan (ms). */
+  pastDueUntil?: number | null;
 }
 
 async function go(path: string, body?: object) {
@@ -29,7 +31,7 @@ async function go(path: string, body?: object) {
   window.location.assign(data.url);
 }
 
-export function PlanPanel({ plan, status, renewsAt, cancelAtPeriodEnd, hasStripe, courtesy }: PlanPanelProps) {
+export function PlanPanel({ plan, status, renewsAt, cancelAtPeriodEnd, hasStripe, courtesy, pastDueUntil = null }: PlanPanelProps) {
   const params = useSearchParams();
   const [busy, setBusy] = React.useState<string | null>(null);
 
@@ -52,9 +54,12 @@ export function PlanPanel({ plan, status, renewsAt, cancelAtPeriodEnd, hasStripe
   const paid = plan !== "satelite";
   const note =
     courtesy ? "Tu cuenta tiene un plan de cortesía."
+    : status === "past_due"
+      ? pastDueUntil && pastDueUntil > Date.now()
+        ? `No pudimos cobrar tu última renovación. Actualiza tu tarjeta antes del ${dateFmt.format(pastDueUntil)} para no perder tu plan.`
+        : "No pudimos cobrar tu renovación y tu plan está en pausa: tu catálogo se ajusta a los límites del plan gratis. Actualiza tu tarjeta y se reactiva al cobrarse."
     : paid && renewsAt
-      ? status === "past_due" ? "No pudimos cobrar tu última renovación. Actualiza tu tarjeta para no perder tu plan."
-        : cancelAtPeriodEnd ? `Tu plan termina el ${dateFmt.format(renewsAt)}.`
+      ? cancelAtPeriodEnd ? `Tu plan termina el ${dateFmt.format(renewsAt)}.`
         : `Se renueva el ${dateFmt.format(renewsAt)}.`
       : "Cobramos cada mes y puedes cancelar al cierre del periodo.";
   return (

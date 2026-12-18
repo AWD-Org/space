@@ -274,13 +274,16 @@ export function ProductForm({
               <div className="flex gap-2">
                 <Select id="p-cat" value={categoryId ?? ""} onChange={(e) => setValue("categoryId", e.target.value || null, { shouldDirty: true })}>
                   <option value="">Sin categoría</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
+                  {categories
+                    .filter((c) => !c.planLocked || c.id === categoryId)
+                    .map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                        {c.planLocked ? " (fuera de tu plan)" : ""}
+                      </option>
+                    ))}
                 </Select>
-                {categories.length < categoryLimit ? (
+                {categories.filter((c) => !c.planLocked).length < categoryLimit ? (
                   <Button type="button" variant="secondary" className="h-12 shrink-0" onClick={() => setNewCat({ value: "", error: null, busy: false })}>
                     <Plus aria-hidden /> Nueva
                   </Button>

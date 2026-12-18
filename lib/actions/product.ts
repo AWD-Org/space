@@ -42,8 +42,9 @@ export async function saveProduct(input: ProductInput): Promise<ActionResult<{ i
     }
     if (data.images.some((img) => !ownsPath(user.uid, img.path))) throw new UserError("Hay una foto que no es tuya.");
     if (data.categoryId) {
-      const cat = await db.get(`${categoriesPath(user.uid)}/${data.categoryId}`);
-      if (!cat) data.categoryId = null;
+      const cat = await db.get<{ planLocked?: boolean }>(`${categoriesPath(user.uid)}/${data.categoryId}`);
+      // Una categoría fuera del plan no se puede asignar, pero si el producto ya estaba en ella se conserva (vuelve a verse cuando la categoría se reactive).
+      if (!cat || (cat.planLocked && existing?.categoryId !== data.categoryId)) data.categoryId = null;
     }
     const now = Date.now();
     const fields = {
@@ -246,7 +247,11 @@ export async function bulkProducts(ids: string[], op: BulkOp): Promise<ActionRes
         if (op.value && targets.some((id) => existing.get(id)!.planLocked)) throw new UserError("Algunos productos están fuera de tu plan. Actívalos primero o mejora tu plan.");
         data = { visible: Boolean(op.value) };
       } else if (op.type === "category") {
-        if (op.categoryId && !(await db.get(`${categoriesPath(user.uid)}/${op.categoryId}`))) throw new UserError("Esa categoría ya no existe.");
+        if (op.categoryId) {
+          const cat = await db.get<{ planLocked?: boolean }>(`${categoriesPath(user.uid)}/${op.categoryId}`);
+          if (!cat) throw new UserError("Esa categoría ya no existe.");
+          if (cat.planLocked) throw new UserError("Esa categoría está fuera de tu plan.");
+        }
         data = { categoryId: op.categoryId ?? null };
       } else {
         throw new UserError("Acción no válida.");
