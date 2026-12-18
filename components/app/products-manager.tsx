@@ -237,10 +237,11 @@ export function ProductsManager({ products: initial, categories, limit, category
   // Red de seguridad: si el panel ve más productos activos que el plan, el servidor deja fuera el excedente.
   const overSynced = React.useRef(false);
   React.useEffect(() => {
-    if (overSynced.current || initial.filter((p) => !p.planLocked).length <= limit) return;
+    const over = initial.filter((p) => !p.planLocked).length > limit || categories.filter((c) => !c.planLocked).length > categoryLimit;
+    if (overSynced.current || !over) return;
     overSynced.current = true;
     void safe(() => syncPlanLimits()).then((r) => r.ok && router.refresh());
-  }, [initial, limit, router]);
+  }, [initial, limit, categories, categoryLimit, router]);
 
   async function removeOne() {
     if (!toDelete) return;
@@ -423,14 +424,14 @@ export function ProductsManager({ products: initial, categories, limit, category
                       <Eye /> Mostrar en el catálogo
                     </DropdownMenuItem>
                   )}
-                  {categories.length > 0 && (
+                  {categories.some((c) => !c.planLocked) && (
                     <DropdownMenuSub>
                       <DropdownMenuSubTrigger>
                         <FolderInput /> Mover a categoría
                       </DropdownMenuSubTrigger>
                       <DropdownMenuSubContent>
                         <DropdownMenuItem onSelect={() => bulk({ type: "category", categoryId: null }, "Categoría cambiada en {n}.")}>Sin categoría</DropdownMenuItem>
-                        {categories.map((c) => (
+                        {categories.filter((c) => !c.planLocked).map((c) => (
                           <DropdownMenuItem key={c.id} onSelect={() => bulk({ type: "category", categoryId: c.id }, "Categoría cambiada en {n}.")}>
                             {c.name}
                           </DropdownMenuItem>

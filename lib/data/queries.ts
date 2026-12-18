@@ -93,8 +93,12 @@ async function loadCatalogBySlug(slug: string, includeDraft: boolean): Promise<P
   ]);
   // Lo que el plan ya no cubre no se muestra: los productos fuera de plan y las fotos que pasan del tope.
   const maxImages = limitsFor(await getLimits(), store).imagesPerProduct;
-  const shown = products.filter((p) => p.visible && !p.planLocked).map((p) => withOptions({ ...p, images: p.images.slice(0, maxImages) }));
-  return { store, categories, products: shown };
+  // Las categorías fuera del plan tampoco se muestran: sus productos aparecen sin categoría hasta que vuelvan.
+  const lockedCats = new Set(categories.filter((c) => c.planLocked).map((c) => c.id));
+  const shown = products
+    .filter((p) => p.visible && !p.planLocked)
+    .map((p) => withOptions({ ...p, categoryId: p.categoryId && lockedCats.has(p.categoryId) ? null : p.categoryId, images: p.images.slice(0, maxImages) }));
+  return { store, categories: categories.filter((c) => !c.planLocked), products: shown };
 }
 
 /**

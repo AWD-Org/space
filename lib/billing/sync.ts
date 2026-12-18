@@ -11,8 +11,8 @@ import { PLAN_PRICE_CENTS, planForPrice } from "./stripe";
 function statusOf(s: Stripe.Subscription.Status): SubscriptionStatus {
   if (s === "active") return "active";
   if (s === "trialing") return "trial";
-  if (s === "past_due" || s === "unpaid") return "past_due";
-  return "canceled"; // canceled, incomplete, incomplete_expired, paused
+  if (s === "past_due") return "past_due";
+  return "canceled"; // canceled, unpaid (Stripe ya agotó los reintentos), incomplete, incomplete_expired, paused
 }
 
 /**
@@ -36,9 +36,13 @@ export async function syncSubscription(sub: Stripe.Subscription, uidHint?: strin
   if (!plan) return "ignored";
   const periodEnd = (item as unknown as { current_period_end?: number })?.current_period_end ?? (sub as unknown as { current_period_end?: number }).current_period_end;
   const customer = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
+  const status = statusOf(sub.status);
+  const prev = store.subscription;
+  // Con el cobro pendiente, la gracia corre desde la primera vez que se vio así; los eventos repetidos no la reinician.
+  const pastDueSince = status === "past_due" ? (prev?.status === "past_due" && prev.pastDueSince ? prev.pastDueSince : Date.now()) : undefined;
   const next: Subscription = {
     planName: PLAN_NAME[plan],
-    status: statusOf(sub.status),
+    status,
     renewsAt: periodEnd ? periodEnd * 1000 : null,
     amountCents: item?.price.unit_amount ?? PLAN_PRICE_CENTS[plan],
     note: "Cobro con Stripe",
@@ -46,6 +50,7 @@ export async function syncSubscription(sub: Stripe.Subscription, uidHint?: strin
     stripeCustomerId: customer,
     stripeSubscriptionId: sub.id,
     cancelAtPeriodEnd: sub.cancel_at_period_end,
+    ...(pastDueSince ? { pastDueSince } : {}),
     updatedAt: Date.now(),
   };
   await db.update(storePath(uid), { subscription: next });

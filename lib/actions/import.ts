@@ -4,7 +4,7 @@ import { z } from "zod";
 import { getDb, increment } from "@/lib/db";
 import { requireUserForAction } from "@/lib/auth/session";
 import { categoriesPath, getLimits, getStore, listCategories, listProducts, productsPath, storePath } from "@/lib/data/queries";
-import { activeProducts, limitsFor } from "@/lib/plan";
+import { activeCategories, activeProducts, limitsFor } from "@/lib/plan";
 import { MAX_IMPORT_ROWS, normKey, planImport } from "@/lib/catalog-io";
 import { productOptionsSchema } from "@/lib/validators";
 import { rateLimited } from "@/lib/rate-limit";
@@ -45,7 +45,7 @@ export async function importProducts(input: unknown): Promise<ActionResult<Impor
       existingNames: products.map((p) => p.name),
       existingCategories: categories.map((c) => c.name),
       productSlots: limits.products - activeProducts({ products: products.length, locked: products.filter((p) => p.planLocked).length }),
-      categorySlots: limits.categories - categories.length,
+      categorySlots: limits.categories - categories.filter((c) => !c.planLocked).length,
     });
     if (plan.accepted.length === 0) throw new UserError("No hay productos nuevos para importar.");
 
@@ -70,7 +70,7 @@ export async function importProducts(input: unknown): Promise<ActionResult<Impor
       slug = store.slug;
       const max = limitsFor(base, store);
       if (activeProducts(store.counts) + plan.accepted.length > max.products) throw new UserError(`Tu plan permite ${max.products} productos.`);
-      if ((store.counts?.categories ?? 0) + newCats.length > max.categories) throw new UserError(`Tu plan permite ${max.categories} categorías.`);
+      if (activeCategories(store.counts) + newCats.length > max.categories) throw new UserError(`Tu plan permite ${max.categories} categorías.`);
       for (const c of newCats) tx.set(`${categoriesPath(user.uid)}/${c.id}`, { name: c.name, order: c.order });
       plan.accepted.forEach((r, i) => {
         const id = db.newId();

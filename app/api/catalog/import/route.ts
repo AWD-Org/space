@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
     existingNames: products.map((p) => p.name),
     existingCategories: categories.map((c) => c.name),
     productSlots: limits.products - activeProducts({ products: products.length, locked: products.filter((p) => p.planLocked).length }),
-    categorySlots: limits.categories - categories.length,
+    categorySlots: limits.categories - categories.filter((c) => !c.planLocked).length,
   });
 
   return NextResponse.json({
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     overLimitRows: plan.overLimitRows.slice(0, 20),
     withoutCategoryByLimit: plan.withoutCategoryByLimit,
     limits: { products: limits.products, categories: limits.categories },
-    used: { products: products.filter((p) => !p.planLocked).length, categories: categories.length },
+    used: { products: products.filter((p) => !p.planLocked).length, categories: categories.filter((c) => !c.planLocked).length },
     planName: PLAN_NAME[effectivePlan(store)],
   });
 }

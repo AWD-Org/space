@@ -41,19 +41,30 @@ export function planIdFromName(name: string | undefined | null): PlanId {
   return n === "cohete" ? "cohete" : n === "estacion" ? "estacion" : "satelite";
 }
 
+/** Días que se conserva el plan de pago con el cobro pendiente, mientras Stripe reintenta. Después baja a Satélite hasta que se pague. */
+export const PAST_DUE_GRACE_DAYS = 10;
+const DAY_MS = 86_400_000;
+
 interface PlanSource {
-  subscription?: { planName: string; status: string; courtesy?: boolean } | null;
+  subscription?: { planName: string; status: string; courtesy?: boolean; pastDueSince?: number; updatedAt?: number } | null;
   limitOverrides?: { products?: number; categories?: number; imagesPerProduct?: number } | null;
 }
 
+/** Fecha (ms) en que termina la gracia de una cuenta con pago pendiente. */
+export function pastDueDeadline(sub: { pastDueSince?: number; updatedAt?: number }): number {
+  return (sub.pastDueSince ?? sub.updatedAt ?? Date.now()) + PAST_DUE_GRACE_DAYS * DAY_MS;
+}
+
 /**
- * Plan vigente de una cuenta. Solo cuenta el plan de pago si la suscripción está activa, en prueba
- * o con pago pendiente (Stripe reintenta el cobro); cancelada o gratis vuelve a Satélite.
+ * Plan vigente de una cuenta. El plan de pago cuenta si la suscripción está activa o en prueba, o con pago
+ * pendiente dentro de los días de gracia (Stripe reintenta el cobro). Cancelada, gratis o con la gracia vencida vuelve a Satélite.
+ * Las cuentas de cortesía no cobran, así que nunca caducan.
  */
-export function effectivePlan(store: PlanSource): PlanId {
+export function effectivePlan(store: PlanSource, now: number = Date.now()): PlanId {
   const sub = store.subscription;
   if (!sub) return "satelite";
-  if (sub.status === "active" || sub.status === "trial" || sub.status === "past_due") return planIdFromName(sub.planName);
+  if (sub.status === "active" || sub.status === "trial") return planIdFromName(sub.planName);
+  if (sub.status === "past_due" && (sub.courtesy || now < pastDueDeadline(sub))) return planIdFromName(sub.planName);
   return "satelite";
 }
 
@@ -69,6 +80,11 @@ export function limitsFor(base: PlanLimits, store: PlanSource): PlanLimits {
     ...(o.categories ? { categories: o.categories } : {}),
     ...(o.imagesPerProduct ? { imagesPerProduct: o.imagesPerProduct } : {}),
   };
+}
+
+/** Categorías que cuentan contra el límite del plan: todas menos las que quedaron fuera del plan. */
+export function activeCategories(counts?: { categories?: number; categoriesLocked?: number } | null): number {
+  return Math.max(0, (counts?.categories ?? 0) - (counts?.categoriesLocked ?? 0));
 }
 
 /** Productos que cuentan contra el límite del plan: todos menos los que quedaron fuera del plan. */

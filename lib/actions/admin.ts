@@ -57,6 +57,7 @@ export async function setSubscription(storeId: string, input: Record<string, unk
       planName: v.planName, status: v.status, renewsAt, amountCents, note: v.note, updatedAt: Date.now(),
       ...(v.billing ? { billing: v.billing } : {}),
       ...(v.courtesy ? { courtesy: true } : {}),
+      ...(v.status === "past_due" ? { pastDueSince: prev?.status === "past_due" && prev.pastDueSince ? prev.pastDueSince : Date.now() } : {}),
     };
     const db = await getDb();
     await db.update(storePath(storeId), { subscription });
