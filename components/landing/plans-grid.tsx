@@ -53,9 +53,6 @@ export function PlansGrid() {
           );
         })}
       </ul>
-      <p className="mt-5 max-w-3xl text-sm leading-relaxed text-muted-foreground">
-        Empiezas gratis y cambias de plan desde Mi cuenta cuando lo necesites. Precios en pesos mexicanos con IVA incluido. Si cancelas, conservas el plan hasta el cierre del periodo que ya pagaste.
-      </p>
     </div>
   );
 }
