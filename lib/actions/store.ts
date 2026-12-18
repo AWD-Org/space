@@ -131,7 +131,7 @@ export async function setPublished(published: boolean): Promise<ActionResult> {
     if (!store) throw new UserError("Primero crea tu tienda.");
     if (published) {
       const products = await listProducts(user.uid);
-      if (!products.some((p) => p.visible)) throw new UserError("Agrega al menos un producto visible antes de publicar.");
+      if (!products.some((p) => p.visible && !p.planLocked)) throw new UserError("Agrega al menos un producto visible antes de publicar.");
     }
     const db = await getDb();
     await db.update(storePath(user.uid), { status: published ? "published" : "draft", updatedAt: Date.now() });
