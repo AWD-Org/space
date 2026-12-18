@@ -4,11 +4,10 @@ import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { toast } from "@/lib/toast";
 import { Button } from "@/components/ui/button";
-import { formatPrice } from "@/lib/format";
 import { FREE_PLAN, PLAN_LIMITS, PLAN_NAME, type PlanId } from "@/lib/plan";
+import { ANNUAL_CENTS, MONTHLY_CENTS, annualPerMonthPesos, annualSavingsPesos, centsToPesos, type BillingInterval } from "@/lib/plan-prices";
 import type { SubscriptionStatus } from "@/lib/types";
 
-const PRICE: Record<PlanId, number> = { satelite: 0, cohete: 14_900, estacion: 34_900 };
 const ORDER: PlanId[] = ["satelite", "cohete", "estacion"];
 const dateFmt = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", year: "numeric" });
 
@@ -22,6 +21,34 @@ export interface PlanPanelProps {
   courtesy: boolean;
   /** Con el cobro pendiente: hasta cuándo se conserva el plan (ms). */
   pastDueUntil?: number | null;
+  /** Periodo de cobro de la suscripción actual, si la hay. */
+  billing?: BillingInterval | null;
+}
+
+/** Selector mensual / anual. Cada opción mide al menos 44 px de alto. */
+export function IntervalToggle({ value, onChange }: { value: BillingInterval; onChange: (v: BillingInterval) => void }) {
+  const opts: { id: BillingInterval; label: string; hint?: string }[] = [
+    { id: "monthly", label: "Mensual" },
+    { id: "annual", label: "Anual", hint: "2 meses gratis" },
+  ];
+  return (
+    <div role="group" aria-label="Periodo de pago" className="inline-flex rounded-full bg-spaceMist p-1">
+      {opts.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          aria-pressed={value === o.id}
+          onClick={() => onChange(o.id)}
+          className={`flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blueInk ${
+            value === o.id ? "bg-white text-ink shadow-sm ring-1 ring-ink/5" : "text-ink/80 hover:text-ink"
+          }`}
+        >
+          {o.label}
+          {o.hint && <span className="rounded-full bg-[#E3F4EA] px-2 py-0.5 text-[11px] font-semibold text-[#17803F]">{o.hint}</span>}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 async function go(path: string, body?: object) {
@@ -31,9 +58,10 @@ async function go(path: string, body?: object) {
   window.location.assign(data.url);
 }
 
-export function PlanPanel({ plan, status, renewsAt, cancelAtPeriodEnd, hasStripe, courtesy, pastDueUntil = null }: PlanPanelProps) {
+export function PlanPanel({ plan, status, renewsAt, cancelAtPeriodEnd, hasStripe, courtesy, billing, pastDueUntil = null }: PlanPanelProps) {
   const params = useSearchParams();
   const [busy, setBusy] = React.useState<string | null>(null);
+  const [interval, setInterval] = React.useState<BillingInterval>(billing === "annual" ? "annual" : "monthly");
 
   React.useEffect(() => {
     const p = params.get("plan");
@@ -61,7 +89,7 @@ export function PlanPanel({ plan, status, renewsAt, cancelAtPeriodEnd, hasStripe
     : paid && renewsAt
       ? cancelAtPeriodEnd ? `Tu plan termina el ${dateFmt.format(renewsAt)}.`
         : `Se renueva el ${dateFmt.format(renewsAt)}.`
-      : "Cobramos cada mes y puedes cancelar al cierre del periodo.";
+      : "Eliges pago mensual o anual y puedes cancelar al cierre del periodo.";
   return (
     <section aria-labelledby="plan-title" data-tour="plan" className="rounded-2xl bg-white p-4 ring-1 ring-ink/5 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -75,6 +103,12 @@ export function PlanPanel({ plan, status, renewsAt, cancelAtPeriodEnd, hasStripe
           </Button>
         )}
       </div>
+      {!courtesy && (
+        <div className="mt-3">
+          <IntervalToggle value={interval} onChange={setInterval} />
+          {paid && hasStripe && <p className="mt-2 text-[13px] text-muted-foreground">Para cambiar tu periodo de pago, usa «Administrar suscripción».</p>}
+        </div>
+      )}
       <div className="mt-3 grid gap-2.5 sm:grid-cols-3">
         {ORDER.map((id) => {
           const lim = id === "satelite" ? FREE_PLAN : PLAN_LIMITS[id];
@@ -88,14 +122,17 @@ export function PlanPanel({ plan, status, renewsAt, cancelAtPeriodEnd, hasStripe
                 {current && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">Tu plan</span>}
               </div>
               <p className="mt-0.5 text-xl font-semibold text-ink">
-                {id === "satelite" ? "Gratis" : formatPrice(PRICE[id])}
-                {id !== "satelite" && <span className="text-xs font-normal text-muted-foreground"> /mes</span>}
+                {id === "satelite" ? "Gratis" : centsToPesos(interval === "annual" ? ANNUAL_CENTS[id] : MONTHLY_CENTS[id])}
+                {id !== "satelite" && <span className="text-xs font-normal text-muted-foreground"> MXN {interval === "annual" ? "al año" : "al mes"}</span>}
               </p>
+              {id !== "satelite" && interval === "annual" && (
+                <p className="text-xs text-muted-foreground">Equivale a unos {`$${annualPerMonthPesos(id)}`} al mes. Ahorras {`$${annualSavingsPesos(id)}`}.</p>
+              )}
               <p className="mt-1.5 flex-1 text-[13px] leading-snug text-ink/70">
                 {lim.products} productos · {lim.categories} categorías · {lim.imagesPerProduct} fotos por producto · estadísticas de {lim.statsDays === 365 ? "12 meses" : `${lim.statsDays} días`}
               </p>
               {canBuy && (
-                <Button className="mt-3" size="sm" loading={busy === id} loadingText="Abriendo…" onClick={() => run(id, "/api/billing/checkout", { plan: id })}>
+                <Button className="mt-3" size="sm" loading={busy === id} loadingText="Abriendo…" onClick={() => run(id, "/api/billing/checkout", { plan: id, interval })}>
                   Elegir {PLAN_NAME[id]}
                 </Button>
               )}

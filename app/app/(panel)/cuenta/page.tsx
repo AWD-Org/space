@@ -25,6 +25,7 @@ export default async function AccountPage() {
             hasStripe={Boolean(store.subscription?.stripeCustomerId)}
             courtesy={Boolean(store.subscription?.courtesy)}
             pastDueUntil={store.subscription?.status === "past_due" ? pastDueDeadline(store.subscription) : null}
+            billing={store.subscription?.billing ?? null}
           />
         </div>
       )}
