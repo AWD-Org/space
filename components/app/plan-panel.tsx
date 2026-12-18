@@ -8,7 +8,7 @@ import { FREE_PLAN, PLAN_LIMITS, PLAN_NAME, type PlanId } from "@/lib/plan";
 import { ANNUAL_CENTS, MONTHLY_CENTS, annualPerMonthPesos, annualSavingsPesos, centsToPesos, type BillingInterval } from "@/lib/plan-prices";
 import type { SubscriptionStatus } from "@/lib/types";
 
-const ORDER: PlanId[] = ["satelite", "cohete", "estacion"];
+const ORDER: Exclude<PlanId, "galaxia">[] = ["satelite", "cohete", "estacion"];
 const dateFmt = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "long", year: "numeric" });
 
 export interface PlanPanelProps {
@@ -51,7 +51,7 @@ export function IntervalToggle({ value, onChange }: { value: BillingInterval; on
   );
 }
 
-async function go(path: string, body?: object) {
+export async function go(path: string, body?: object) {
   const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body ?? {}) });
   const data = (await res.json().catch(() => null)) as { ok?: boolean; url?: string; error?: string } | null;
   if (!res.ok || !data?.ok || !data.url) throw new Error(data?.error || "No pudimos abrir el pago. Intenta de nuevo.");

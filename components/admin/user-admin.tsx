@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useReauth } from "@/components/admin/reauth";
-import { setLimits, setStoreState, setSubscription } from "@/lib/actions/admin";
+import { setCustomPlan, setLimits, setStoreState, setSubscription } from "@/lib/actions/admin";
 import { PLAN_OPTIONS, STATUS_LABEL } from "@/lib/admin-labels";
 import { toast } from "@/lib/toast";
 import type { SubscriptionStatus } from "@/lib/types";
@@ -29,6 +29,8 @@ export type AdminUser = {
   /** Fin de la pausa pedida por el dueño (ms), si sigue vigente. */
   pausedUntil: number | null;
   limits: { products: string; categories: string; imagesPerProduct: string };
+  /** Plan a la medida asignado a la tienda. */
+  customPlan: "" | "galaxia";
 };
 
 /** Edición de la suscripción y del estado de una tienda, desde la tabla de usuarios. */
@@ -58,6 +60,15 @@ export function UserAdmin({ u }: { u: AdminUser }) {
     setBusy(false);
     if (!res.ok) return toast.error(res.error);
     toast.success("Límites guardados.");
+    router.refresh();
+  }
+
+  async function saveCustomPlan(plan: "" | "galaxia") {
+    setBusy(true);
+    const res = await guarded(() => setCustomPlan(u.id, plan));
+    setBusy(false);
+    if (!res.ok) return toast.error(res.error);
+    toast.success(plan ? "Plan a la medida activado: su cuenta ya puede contratar Galaxia." : "Plan a la medida quitado.");
     router.refresh();
   }
 
@@ -133,7 +144,7 @@ export function UserAdmin({ u }: { u: AdminUser }) {
           </div>
           <div className="border-t border-ink/10 pt-4">
             <p className="text-sm font-medium text-ink">Límites especiales</p>
-            <p className="mt-1 text-xs text-muted-foreground">Vacío = el del plan. Se guardan y se ven aquí; el servidor todavía no los aplica.</p>
+            <p className="mt-1 text-xs text-muted-foreground">Vacío = el del plan. Se aplican encima del plan de la tienda.</p>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
               <Field label="Productos" htmlFor={`lp-${u.id}`}>
                 <Input id={`lp-${u.id}`} inputMode="numeric" value={lim.products} onChange={setL("products")} placeholder="Plan" />
@@ -146,6 +157,17 @@ export function UserAdmin({ u }: { u: AdminUser }) {
               </Field>
             </div>
             <Button className="mt-3" size="sm" variant="secondary" onClick={saveLimits} disabled={busy}>Guardar límites</Button>
+          </div>
+          <div className="border-t border-ink/10 pt-4">
+            <p className="text-sm font-medium text-ink">Plan a la medida</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {u.customPlan === "galaxia"
+                ? "Galaxia asignado: en su cuenta ve «Activar mi plan Galaxia» ($797 al mes) y, ya suscrita, solo tarjeta y facturas. No puede cambiar ni cancelar el plan."
+                : "Sin plan a la medida. Al asignar Galaxia (1,500 productos, 50 categorías, 10 fotos, 12 meses de estadísticas), esta cuenta ve el cobro aunque el cobro general siga apagado."}
+            </p>
+            <Button className="mt-3" size="sm" variant="secondary" disabled={busy} onClick={() => saveCustomPlan(u.customPlan === "galaxia" ? "" : "galaxia")}>
+              {u.customPlan === "galaxia" ? "Quitar plan a la medida" : "Asignar plan Galaxia"}
+            </Button>
           </div>
         </div>
       )}

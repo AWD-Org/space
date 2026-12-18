@@ -93,7 +93,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                         )}
                       </p>
                     </div>
-                    <UserAdmin u={{ id: s.id, name: s.name, slug: s.slug, status: s.status, isOpen: s.isOpen, planName: sub.planName, subStatus: sub.status, renewsOn: toInputDate(sub.renewsAt), amount: sub.amountCents ? centsToInput(sub.amountCents) : "", note: sub.note, billing: sub.billing ?? "", courtesy: !!sub.courtesy, pausedUntil: typeof s.pausedUntil === "number" && s.pausedUntil > Date.now() ? s.pausedUntil : null, limits: { products: String(s.limitOverrides?.products ?? ""), categories: String(s.limitOverrides?.categories ?? ""), imagesPerProduct: String(s.limitOverrides?.imagesPerProduct ?? "") } }} />
+                    <UserAdmin u={{ id: s.id, name: s.name, slug: s.slug, status: s.status, isOpen: s.isOpen, planName: sub.planName, subStatus: sub.status, renewsOn: toInputDate(sub.renewsAt), amount: sub.amountCents ? centsToInput(sub.amountCents) : "", note: sub.note, billing: sub.billing ?? "", courtesy: !!sub.courtesy, pausedUntil: typeof s.pausedUntil === "number" && s.pausedUntil > Date.now() ? s.pausedUntil : null, customPlan: s.customPlan === "galaxia" ? "galaxia" : "", limits: { products: String(s.limitOverrides?.products ?? ""), categories: String(s.limitOverrides?.categories ?? ""), imagesPerProduct: String(s.limitOverrides?.imagesPerProduct ?? "") } }} />
                   </div>
                 </li>
               );

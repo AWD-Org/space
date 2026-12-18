@@ -1,4 +1,4 @@
-import { effectivePlan, upgradeFor } from "@/lib/plan";
+import { upgradeForStore } from "@/lib/plan";
 import type { Metadata } from "next";
 import { requireUser } from "@/lib/auth/session";
 import { getLimits, getStoreForView, listCategories, listProducts } from "@/lib/data/queries";
@@ -13,7 +13,7 @@ export default async function ProductsPage() {
   const limits = limitsFor(base, store ?? {});
   return (
     <>
-      <ProductsManager products={products} categories={categories} limit={limits.products} categoryLimit={limits.categories} upgrade={upgradeFor(effectivePlan(store ?? {}))} />
+      <ProductsManager products={products} categories={categories} limit={limits.products} categoryLimit={limits.categories} upgrade={upgradeForStore(store)} />
     </>
   );
 }

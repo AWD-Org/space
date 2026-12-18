@@ -33,7 +33,7 @@ export async function syncSubscription(sub: Stripe.Subscription, uidHint?: strin
   if (current && current !== sub.id && statusOf(sub.status) === "canceled") return "ignored";
 
   const item = sub.items.data[0];
-  const match = planForPrice(item?.price.id);
+  const match = planForPrice(item?.price.id, { metadataPlan: item?.price.metadata?.plan, allowCustom: store.customPlan === "galaxia" });
   if (!match) return "ignored";
   const { plan, interval } = match;
   const periodEnd = (item as unknown as { current_period_end?: number })?.current_period_end ?? (sub as unknown as { current_period_end?: number }).current_period_end;
@@ -46,7 +46,7 @@ export async function syncSubscription(sub: Stripe.Subscription, uidHint?: strin
     planName: PLAN_NAME[plan],
     status,
     renewsAt: periodEnd ? periodEnd * 1000 : null,
-    amountCents: item?.price.unit_amount ?? priceCents(plan, interval),
+    amountCents: item?.price.unit_amount ?? (plan === "galaxia" ? 79_700 : priceCents(plan, interval)),
     note: "Cobro con Stripe",
     billing: interval,
     stripeCustomerId: customer,

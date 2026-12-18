@@ -120,6 +120,21 @@ export async function setLimits(storeId: string, input: Record<string, unknown>)
   });
 }
 
+/** Asigna o quita el plan a la medida de una tienda (Galaxia). Con él la tienda usa planes y cobro aunque el cobro general siga apagado. */
+export async function setCustomPlan(storeId: string, plan: "" | "galaxia"): Promise<ActionResult> {
+  return run(async () => {
+    const admin = await requireAdminForAction({ fresh: true });
+    if (plan !== "" && plan !== "galaxia") throw new UserError("Plan no válido.");
+    const store = await target(storeId);
+    const db = await getDb();
+    await db.update(storePath(storeId), { customPlan: plan || null, updatedAt: Date.now() });
+    await enforcePlanLimits(storeId, { restore: true });
+    await audit(admin.email!, storeId, "setCustomPlan", { plan: plan || null });
+    done(store.slug);
+    return undefined;
+  });
+}
+
 /** Vuelve a leer tiendas y visitas ahora mismo (si no, el panel guarda los datos hasta 5 minutos para gastar menos lecturas). */
 export async function refreshAdminData(): Promise<void> {
   await requireAdminForAction();
