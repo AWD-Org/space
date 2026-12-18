@@ -1,20 +1,11 @@
 import { Accordion, AccordionItem } from "@/components/ui/accordion";
 import { SectionTitle } from "./sections";
-import { BILLING_ENABLED } from "@/lib/env";
 
 export const FAQ = [
   {
     q: "¿De verdad es gratis?",
     a: "Sí. Crear tu catálogo, compartirlo y recibir pedidos no cuesta nada, y Space no cobra comisión por lo que vendes. El plan gratis tiene límites de productos, fotos y categorías que puedes ver arriba.",
   },
-  ...(BILLING_ENABLED
-    ? [
-        {
-          q: "¿Cómo se paga un plan de pago?",
-          a: "Con tarjeta, mes a mes o por el año completo con casi dos meses gratis. Cancelas cuando quieras desde Mi cuenta y conservas el plan hasta que termine el periodo que ya pagaste. Los precios incluyen IVA.",
-        },
-      ]
-    : []),
   {
     q: "¿Necesito RFC o cuenta de banco?",
     a: "No. Space no cobra a tus clientes: el pedido te llega por WhatsApp y el pago lo acuerdas tú, en efectivo, transferencia o como prefieras.",

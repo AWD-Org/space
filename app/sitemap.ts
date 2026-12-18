@@ -26,7 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     for (let i = 0; i < stores.length && base.length + urls.length < MAX_URLS; i += BATCH) {
       const chunk = stores.slice(i, i + BATCH);
       const lists = await Promise.all(
-        chunk.map((s) => db.list<Product>(productsPath(s.id), { where: [["visible", "==", true]], limit: 500 }).then((ps) => ps.filter((p) => !p.planLocked)).catch(() => [] as Product[]))
+        chunk.map((s) => db.list<Product>(productsPath(s.id), { where: [["visible", "==", true]], limit: 500 }).catch(() => [] as Product[]))
       );
       chunk.forEach((s, k) => {
         for (const p of lists[k]) {

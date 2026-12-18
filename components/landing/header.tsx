@@ -5,12 +5,10 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { SpaceLogo } from "@/src/brand/space/SpaceLogo";
 import { cn } from "@/lib/utils";
-import { BILLING_ENABLED } from "@/lib/env";
 
 const LINKS = [
   { href: "#como-funciona", label: "Cómo funciona" },
   { href: "#gratis", label: "Qué incluye" },
-  ...(BILLING_ENABLED ? [{ href: "#planes", label: "Planes" }] : []),
   { href: "#preguntas", label: "Preguntas" },
 ];
 

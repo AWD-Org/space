@@ -3,8 +3,6 @@ import Link from "next/link";
 import { ChevronRight, Circle, Plus } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { getLimits, getStats, getStoreForView, hasVisibleProduct, topViewedProducts } from "@/lib/data/queries";
-import { VisitsChart } from "@/components/app/visits-chart";
-import { activeCategories, activeProducts, effectivePlan, limitsFor, PLAN_NAME, plansEnabled } from "@/lib/plan";
 import { SITE_URL } from "@/lib/env";
 import { todayKey } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -34,10 +32,9 @@ function Meter({ label, used, max }: { label: string; used: number; max: number 
 
 export default async function HomePage() {
   const user = await requireUser();
-  const [store, base, stats, canPublish] = await Promise.all([getStoreForView(user.uid), getLimits(), getStats(user.uid, 14), hasVisibleProduct(user.uid)]);
+  const [store, limits, stats, canPublish] = await Promise.all([getStoreForView(user.uid), getLimits(), getStats(user.uid, 14), hasVisibleProduct(user.uid)]);
   if (!store) return null;
-  const limits = limitsFor(base, store);
-  const productCount = activeProducts(store.counts);
+  const productCount = store.counts?.products ?? 0;
 
   const url = `${SITE_URL}/${store.slug}`;
   const days = Array.from({ length: 14 }, (_, i) => todayKey(new Date(Date.now() - (13 - i) * 86_400_000)));
@@ -46,6 +43,7 @@ export default async function HomePage() {
   const last7 = series.slice(7);
   const views7 = last7.reduce((n, d) => n + d.views, 0);
   const orders7 = last7.reduce((n, d) => n + d.orders, 0);
+  const maxViews = Math.max(1, ...series.map((d) => d.views));
 
   const productViews = new Map<string, number>();
   for (const s of stats) for (const [id, n] of Object.entries(s.productViews ?? {})) productViews.set(id, (productViews.get(id) ?? 0) + n);
@@ -111,12 +109,16 @@ export default async function HomePage() {
                 <dd className="font-display text-4xl font-semibold tabular-nums text-ink">{orders7}</dd>
               </div>
             </dl>
-            <div className="mt-5">
-              <VisitsChart series={series} height={96} label="Visitas por día, últimos 14 días" />
+            <div className="mt-5 flex h-20 items-end gap-1" aria-label="Visitas por día, últimos 14 días" role="img">
+              {series.map((d) => (
+                <div key={d.date} className="flex h-full flex-1 flex-col justify-end" title={`${d.date}: ${d.views} visitas`}>
+                  <div className={cn("rounded-t-[3px]", d.views ? "bg-spaceBlue" : "bg-cloud")} style={{ height: `${Math.max(6, (d.views / maxViews) * 100)}%` }} />
+                </div>
+              ))}
             </div>
             <p className="mt-2 text-xs text-muted-foreground">Visitas por día, últimas dos semanas. Un pedido enviado es cuando alguien toca “Mandar pedido por WhatsApp”.</p>
             <Link href="/app/estadisticas" className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-blueInk hover:underline">
-              Ver más periodos
+              Ver 30 y 90 días
             </Link>
           </Panel>
 
@@ -136,15 +138,13 @@ export default async function HomePage() {
           </Panel>
         </div>
 
-        {plansEnabled(store) && (
-          <Panel title={`Tu plan ${PLAN_NAME[effectivePlan(store)]}`}>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Meter label="Productos" used={productCount} max={limits.products} />
-              <Meter label="Categorías" used={activeCategories(store.counts)} max={limits.categories} />
-            </div>
-            <p className="mt-4 text-sm text-muted-foreground">Hasta {limits.imagesPerProduct} fotos por producto. Space no cobra comisión por tus ventas.</p>
-          </Panel>
-        )}
+        <Panel title="Tu plan gratis">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Meter label="Productos" used={productCount} max={limits.products} />
+            <Meter label="Categorías" used={store.counts?.categories ?? 0} max={limits.categories} />
+          </div>
+          <p className="mt-4 text-sm text-muted-foreground">Hasta {limits.imagesPerProduct} fotos por producto. Space no cobra comisión por tus ventas.</p>
+        </Panel>
       </div>
     </>
   );

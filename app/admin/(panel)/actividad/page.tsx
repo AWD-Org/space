@@ -13,7 +13,6 @@ const LABEL: Record<string, string> = {
   setSubscription: "Suscripción editada",
   setStoreState: "Estado de tienda cambiado",
   setLimits: "Límites especiales cambiados",
-  setCustomPlan: "Plan a la medida cambiado",
 };
 const BAD = new Set(["code_failed", "locked"]);
 const fmt = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "medium", timeZone: "America/Mexico_City" });

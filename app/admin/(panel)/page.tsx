@@ -5,7 +5,6 @@ import { getAllStores, getPlatformStats, summarize } from "@/lib/data/admin";
 import { formatPrice } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/app/shell";
 import { STATUS_LABEL, STATUS_STYLE, daysUntil, fmtDate } from "@/lib/admin-labels";
-import { AdminLink } from "@/components/admin/nav-pending";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Resumen" };
@@ -105,9 +104,9 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
           action={
             <nav aria-label="Periodo" className="flex gap-1 rounded-full bg-cloud p-1">
               {RANGES.map((r) => (
-                <AdminLink key={r} href={`/admin?dias=${r}`} aria-current={r === range ? "page" : undefined} className={cn("inline-flex min-h-11 items-center rounded-full px-3.5 py-1.5 text-sm font-medium", r === range ? "bg-white text-ink shadow-sm" : "text-muted-foreground hover:text-ink")}>
+                <Link key={r} href={`/admin?dias=${r}`} aria-current={r === range ? "page" : undefined} className={cn("inline-flex min-h-11 items-center rounded-full px-3.5 py-1.5 text-sm font-medium", r === range ? "bg-white text-ink shadow-sm" : "text-muted-foreground hover:text-ink")}>
                   {r} días
-                </AdminLink>
+                </Link>
               ))}
             </nav>
           }

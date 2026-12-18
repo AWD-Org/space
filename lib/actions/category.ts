@@ -3,7 +3,6 @@
 import { getDb, increment } from "@/lib/db";
 import { requireUserForAction } from "@/lib/auth/session";
 import { categoriesPath, getLimits, getStore, productsPath, storePath } from "@/lib/data/queries";
-import { activeCategories, limitsFor } from "@/lib/plan";
 import { categoryNameSchema, firstError } from "@/lib/validators";
 import type { ActionResult, Category, Product, Store } from "@/lib/types";
 import { refreshStore, run, UserError } from "./helpers";
@@ -22,7 +21,7 @@ export async function createCategory(name: string): Promise<ActionResult<Categor
     const parsed = categoryNameSchema.safeParse(name);
     if (!parsed.success) throw new UserError(firstError(parsed.error));
     await assertUniqueName(user.uid, parsed.data);
-    const base = await getLimits();
+    const limits = await getLimits();
     const db = await getDb();
     const id = db.newId();
     const now = Date.now();
@@ -30,9 +29,8 @@ export async function createCategory(name: string): Promise<ActionResult<Categor
     await db.tx(async (tx) => {
       const store = await tx.get<Store>(storePath(user.uid));
       if (!store) throw new UserError("Primero crea tu tienda.");
-      const max = limitsFor(base, store).categories;
-      if (activeCategories(store.counts) >= max) {
-        throw new UserError(`Tu plan permite ${max} categorías.`);
+      if ((store.counts?.categories ?? 0) >= limits.categories) {
+        throw new UserError(`El plan gratis permite ${limits.categories} categorías.`);
       }
       slug = store.slug;
       tx.set(`${categoriesPath(user.uid)}/${id}`, { name: parsed.data, order: now });
@@ -70,45 +68,9 @@ export async function deleteCategory(id: string): Promise<ActionResult> {
       if (!store || !cat) return;
       slug = store.slug;
       tx.delete(`${categoriesPath(user.uid)}/${id}`);
-      tx.update(storePath(user.uid), {
-        "counts.categories": increment(-1),
-        ...((cat as { planLocked?: boolean }).planLocked ? { "counts.categoriesLocked": increment(-1) } : {}),
-        updatedAt: Date.now(),
-      });
+      tx.update(storePath(user.uid), { "counts.categories": increment(-1), updatedAt: Date.now() });
     });
     await db.batchUpdate(products.map((p) => ({ path: `${productsPath(user.uid)}/${p.id}`, data: { categoryId: null } })));
-    refreshStore(slug);
-    return undefined;
-  });
-}
-
-/**
- * Pasa una categoría dentro o fuera del plan. Activar solo si cabe (si no, hay que desactivar otra primero);
- * desactivar solo cuando hay categorías fuera del plan esperando lugar.
- */
-export async function setCategoryLock(id: string, locked: boolean): Promise<ActionResult> {
-  return run(async () => {
-    const user = await requireUserForAction();
-    const base = await getLimits();
-    const db = await getDb();
-    let slug = "";
-    await db.tx(async (tx) => {
-      const store = await tx.get<Store>(storePath(user.uid));
-      const cat = await tx.get<Category>(`${categoriesPath(user.uid)}/${id}`);
-      if (!store || !cat) throw new UserError("Esa categoría ya no existe.");
-      slug = store.slug;
-      if (Boolean(cat.planLocked) === locked) return;
-      if (locked) {
-        if ((store.counts?.categoriesLocked ?? 0) <= 0) throw new UserError("Tus categorías caben en tu plan.");
-        tx.update(`${categoriesPath(user.uid)}/${id}`, { planLocked: true });
-        tx.update(storePath(user.uid), { "counts.categoriesLocked": increment(1), updatedAt: Date.now() });
-      } else {
-        const max = limitsFor(base, store).categories;
-        if (activeCategories(store.counts) >= max) throw new UserError(`Tu plan permite ${max} categorías activas. Desactiva otra para liberar lugar.`);
-        tx.update(`${categoriesPath(user.uid)}/${id}`, { planLocked: false });
-        tx.update(storePath(user.uid), { "counts.categoriesLocked": increment(-1), updatedAt: Date.now() });
-      }
-    });
     refreshStore(slug);
     return undefined;
   });

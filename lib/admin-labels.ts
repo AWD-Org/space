@@ -25,7 +25,7 @@ export function daysUntil(ms: number, now = Date.now()) {
 }
 
 /** Planes de Space (nombres definitivos). «Gratis» es el nombre histórico del plan sin pago. */
-export const PLAN_OPTIONS = ["Satélite", "Cohete", "Estación", "Galaxia"] as const;
+export const PLAN_OPTIONS = ["Satélite", "Cohete", "Estación"] as const;
 
 /** Visitas por mes a partir de las cuales se revisa el uso (uso justo). Solo orientativo: la decisión siempre es de una persona. */
 export const FAIR_USE: Record<string, number> = { Satélite: 3000, Cohete: 15000, Estación: 35000 };

@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { getLimits, getStore, listCategories, listProducts } from "@/lib/data/queries";
-import { activeProducts, effectivePlan, limitsFor, PLAN_NAME } from "@/lib/plan";
 import { rateLimited } from "@/lib/rate-limit";
 import { decodeText, MAX_IMPORT_BYTES, MAX_XLSX_UNZIPPED_BYTES, parseCsv, parseTable, planImport, zipUncompressedSize } from "@/lib/catalog-io";
 
@@ -45,14 +44,12 @@ export async function POST(req: NextRequest) {
   const parsed = parseTable(table);
   if (parsed.fatal) return NextResponse.json({ ok: false, error: parsed.fatal }, { status: 422 });
 
-  const [base, products, categories] = await Promise.all([getLimits(), listProducts(user.uid), listCategories(user.uid)]);
-  // Los límites son los del plan vigente de la cuenta (no los del plan gratis), igual que al guardar.
-  const limits = limitsFor(base, store);
+  const [limits, products, categories] = await Promise.all([getLimits(), listProducts(user.uid), listCategories(user.uid)]);
   const plan = planImport(parsed.rows, {
     existingNames: products.map((p) => p.name),
     existingCategories: categories.map((c) => c.name),
-    productSlots: limits.products - activeProducts({ products: products.length, locked: products.filter((p) => p.planLocked).length }),
-    categorySlots: limits.categories - categories.filter((c) => !c.planLocked).length,
+    productSlots: limits.products - products.length,
+    categorySlots: limits.categories - categories.length,
   });
 
   return NextResponse.json({
@@ -66,10 +63,7 @@ export async function POST(req: NextRequest) {
     alreadyExist: plan.alreadyExist.length,
     repeatedInFile: plan.repeatedInFile.length,
     overLimit: plan.overLimit,
-    overLimitRows: plan.overLimitRows.slice(0, 20),
     withoutCategoryByLimit: plan.withoutCategoryByLimit,
     limits: { products: limits.products, categories: limits.categories },
-    used: { products: products.filter((p) => !p.planLocked).length, categories: categories.filter((c) => !c.planLocked).length },
-    planName: PLAN_NAME[effectivePlan(store)],
   });
 }

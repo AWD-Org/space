@@ -13,8 +13,8 @@ const NAV = [
   { href: "/app/productos", label: "Productos", icon: Package, tour: "productos" },
   { href: "/app/tienda", label: "Mi tienda", icon: StoreIcon, tour: "tienda" },
   { href: "/app/compartir", label: "Compartir", icon: QrCode, tour: "compartir" },
-  { href: "/app/estadisticas", label: "Estadísticas", icon: BarChart3, tour: "estadisticas" },
-  { href: "/app/cuenta", label: "Mi cuenta", icon: UserRound, tour: "cuenta" },
+  { href: "/app/estadisticas", label: "Estadísticas", icon: BarChart3 },
+  { href: "/app/cuenta", label: "Mi cuenta", icon: UserRound },
 ];
 
 /** En el celular caben cuatro destinos más el botón de agregar; Compartir vive en Inicio y Mi cuenta en el encabezado. */
@@ -92,7 +92,7 @@ export function AppShell({ storeName, slug, email, atLimit = false, emailVerifie
             Ver catálogo
             <ExternalLink className="h-4 w-4" aria-hidden />
           </a>
-          <Link href="/app/cuenta" data-tour="cuenta" aria-label="Mi cuenta" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-cloud hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+          <Link href="/app/cuenta" aria-label="Mi cuenta" className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-cloud hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
             <UserRound className="h-5 w-5" aria-hidden />
           </Link>
           <button type="button" onClick={logout} aria-label="Cerrar sesión" className="ml-1 grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-cloud hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
@@ -115,7 +115,7 @@ export function AppShell({ storeName, slug, email, atLimit = false, emailVerifie
             <NavLink key={n.href} {...n} active={isActive(pathname, n.href)} />
           ))}
           {atLimit ? (
-            <span aria-disabled="true" title="Llegaste al máximo de productos de tu plan. Mejora tu plan en Mi cuenta." className="flex flex-col items-center gap-0.5 text-[0.72rem] font-medium text-muted-foreground">
+            <span aria-disabled="true" title="Llegaste al máximo de productos de tu plan" className="flex flex-col items-center gap-0.5 text-[0.72rem] font-medium text-muted-foreground">
               <span className="-mt-6 grid h-14 w-14 place-items-center rounded-full bg-cloud text-slate ring-4 ring-white">
                 <Plus className="h-7 w-7" aria-hidden />
               </span>

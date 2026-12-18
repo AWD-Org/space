@@ -4,7 +4,6 @@ import { demoProducts, stallPhoto } from "@/lib/demo";
 import { FREE_PLAN } from "@/lib/plan";
 import { CountUp, CtaLink, ParallaxFill, Reveal, ScaleOnScroll, WordsReveal } from "./motion";
 import { OrderStep, PriceStep, ShareStep } from "./steps";
-import { PlansGrid } from "./plans-grid";
 
 export function SectionTitle({ title, children, id, center }: { title: string; children?: React.ReactNode; id?: string; center?: boolean }) {
   return (
@@ -140,19 +139,6 @@ export function FreePlan() {
             </Reveal>
           </div>
         </ScaleOnScroll>
-      </div>
-    </section>
-  );
-}
-
-export function Plans() {
-  return (
-    <section id="planes" aria-labelledby="planes-title" className="section-y scroll-mt-16 bg-spaceMist/60">
-      <div className="container">
-        <SectionTitle id="planes-title" title="Empieza gratis y sube de plan cuando lo necesites">
-          Todos los planes traen tu link propio, código QR, letrero para imprimir y cero comisión por venta. Lo que cambia es cuánto cabe en tu catálogo.
-        </SectionTitle>
-        <PlansGrid />
       </div>
     </section>
   );

@@ -3,13 +3,11 @@ import { LandingHeader } from "@/components/landing/header";
 import { HeroDemo } from "@/components/landing/hero-demo";
 import { BeforeAfter } from "@/components/landing/before-after";
 import { Showcase } from "@/components/landing/showcase";
-import { Benefits, FreePlan, HowItWorks, Plans, SectionTitle } from "@/components/landing/sections";
+import { Benefits, FreePlan, HowItWorks, SectionTitle } from "@/components/landing/sections";
 import { Faq, FAQ } from "@/components/landing/faq";
 import { FinalCta, LandingFooter } from "@/components/landing/footer";
 import { CtaLink, Parallax, ScrollProgress, ScrollWords, SmoothScroll } from "@/components/landing/motion";
 import { landingJsonLd } from "@/lib/seo";
-import { Analytics } from "@/components/analytics";
-import { BILLING_ENABLED } from "@/lib/env";
 
 const HERO_TITLE = "Tu catálogo digital, donde el cliente arma su pedido solo";
 
@@ -17,7 +15,6 @@ export default function LandingPage() {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(landingJsonLd(FAQ)).replace(/</g, "\\u003c") }} />
-      <Analytics />
       <SmoothScroll />
       <ScrollProgress />
       <LandingHeader />
@@ -88,7 +85,6 @@ export default function LandingPage() {
         <HowItWorks />
         <Benefits />
         <FreePlan />
-        {BILLING_ENABLED && <Plans />}
         <Faq />
         <FinalCta />
       </main>

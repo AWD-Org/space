@@ -21,13 +21,6 @@ export interface Subscription {
   billing?: "monthly" | "annual";
   /** Cuenta de cortesía: plan sin cobro (no cuenta en el ingreso). */
   courtesy?: boolean;
-  /** Ids de Stripe (solo si el cobro viene de Stripe). */
-  stripeCustomerId?: string;
-  stripeSubscriptionId?: string;
-  /** La suscripción termina al cierre del periodo (el cliente ya canceló). */
-  cancelAtPeriodEnd?: boolean;
-  /** Desde cuándo está con pago pendiente (ms). Tras los días de gracia el plan de pago deja de contar. */
-  pastDueSince?: number;
   updatedAt: number;
 }
 
@@ -46,10 +39,6 @@ export interface Store {
   /** Redes sociales visibles en el catálogo (links https ya normalizados). */
   socials?: Partial<Record<"instagram" | "facebook" | "tiktok" | "youtube", string>>;
   accent: string; // color de acento del catálogo
-  /** Cómo se ajustan las fotos a la tarjeta: "cover" llena y recorta, "contain" muestra la foto completa. Sin valor: "cover". */
-  imageFit?: "cover" | "contain";
-  /** Ocultar la tarjeta de Space del catálogo. Solo vale en planes de pago: con el plan gratis la tarjeta siempre se ve. */
-  hideSpaceCard?: boolean;
   logo: ImageRef | null;
   isOpen: boolean;
   /** Pausa temporal pedida por el dueño (ms). Mientras no pase, el catálogo no toma pedidos. */
@@ -58,12 +47,9 @@ export interface Store {
   plan: "free";
   /** Suscripción administrada a mano por el superadmin. Sin ella, la cuenta es gratis. */
   subscription?: Subscription;
-  /** Límites especiales puestos a mano por el superadmin (vacío = el del plan). Se aplican en el servidor encima del plan. */
+  /** Límites especiales puestos a mano por el superadmin (vacío = el del plan). Aún no se aplican en el servidor. */
   limitOverrides?: { products?: number; categories?: number; imagesPerProduct?: number } | null;
-  /** Plan a la medida (contrato aparte). Activa planes y cobro para esta tienda aunque el cobro general siga apagado; su plan no se cambia ni se cancela desde la cuenta. */
-  customPlan?: "galaxia" | null;
-  /** `locked` y `categoriesLocked`: productos y categorías fuera del plan (no cuentan contra el límite ni se muestran). */
-  counts: { products: number; categories: number; locked?: number; categoriesLocked?: number };
+  counts: { products: number; categories: number };
   slugChangedAt: number | null;
   /** Tutorial del panel: qué pantallas ya vio la persona (se guarda en su cuenta, no en una cookie). */
   tutorial?: { enabled?: boolean; seen?: Record<string, number> };
@@ -75,8 +61,6 @@ export interface Category {
   id: string;
   name: string;
   order: number;
-  /** Quedó fuera del plan vigente: no se muestra en el catálogo ni cuenta contra el límite. */
-  planLocked?: boolean;
 }
 
 /** Opciones de un producto (talla, tamaño, sabor…): nombre libre; la persona elige un valor de cada una. */
@@ -103,8 +87,6 @@ export interface Product {
   priceFrom: boolean;
   availability: Availability;
   visible: boolean;
-  /** El plan vigente ya no alcanza para este producto: queda fuera del catálogo hasta que haya lugar o se mejore el plan. */
-  planLocked?: boolean;
   categoryId: string | null;
   images: ImageRef[];
   /** Opciones a elegir al pedir; cada valor puede sumar un precio extra o marcarse agotado. */
