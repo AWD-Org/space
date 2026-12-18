@@ -5,6 +5,7 @@ import { getAllStores, getPlatformStats, effectiveSub } from "@/lib/data/admin";
 import { formatPrice, centsToInput } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/app/shell";
 import { UserAdmin } from "@/components/admin/user-admin";
+import { AdminLink, UsersSearch } from "@/components/admin/nav-pending";
 import { STATUS_LABEL, STATUS_STYLE, fmtDate, toInputDate } from "@/lib/admin-labels";
 import type { SubscriptionStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -44,17 +45,12 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
   return (
     <>
       <PageHeader title="Usuarios" description={`${rows.length} de ${stores.length} cuentas. Cada cuenta tiene una tienda.`} />
-      <form action="/admin/usuarios" className="mb-4 flex flex-wrap gap-2">
-        <label className="sr-only" htmlFor="q">Buscar</label>
-        <input id="q" name="q" defaultValue={q} placeholder="Nombre, link, correo o WhatsApp" maxLength={80} className="h-11 min-w-0 flex-1 rounded-full border border-input bg-white px-4 text-base focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10" />
-        {filter !== "todas" && <input type="hidden" name="estado" value={filter} />}
-        <button className="inline-flex h-11 items-center rounded-full bg-primary px-5 font-medium text-white hover:bg-[#2F47CC]">Buscar</button>
-      </form>
+      <UsersSearch q={q} filter={filter} />
       <nav aria-label="Estado de suscripción" className="mb-4 flex flex-wrap gap-1">
         {FILTERS.map((f) => (
-          <Link key={f} href={href({ estado: f })} aria-current={f === filter ? "page" : undefined} className={cn("inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-medium", f === filter ? "bg-ink text-white" : "bg-white text-ink ring-1 ring-inset ring-border hover:bg-cloud")}>
+          <AdminLink key={f} href={href({ estado: f })} aria-current={f === filter ? "page" : undefined} className={cn("inline-flex min-h-11 items-center rounded-full px-3.5 text-sm font-medium", f === filter ? "bg-ink text-white" : "bg-white text-ink ring-1 ring-inset ring-border hover:bg-cloud")}>
             {f === "todas" ? "Todas" : f === "marca" ? "Marca reservada" : f === "cortesia" ? "Cortesía" : STATUS_LABEL[f as SubscriptionStatus]}
-          </Link>
+          </AdminLink>
         ))}
       </nav>
       <Panel>
@@ -103,9 +99,9 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
       </Panel>
       {rows.length > PAGE && (
         <nav aria-label="Páginas" className="mt-4 flex items-center justify-between text-sm">
-          {page > 1 ? <Link className="inline-flex min-h-11 items-center font-medium text-blueInk hover:underline" href={href({ p: String(page - 1) })}>← Anterior</Link> : <span />}
+          {page > 1 ? <AdminLink className="inline-flex min-h-11 items-center font-medium text-blueInk hover:underline" href={href({ p: String(page - 1) })}>← Anterior</AdminLink> : <span />}
           <span className="text-muted-foreground">Página {page} de {Math.ceil(rows.length / PAGE)}</span>
-          {page * PAGE < rows.length ? <Link className="inline-flex min-h-11 items-center font-medium text-blueInk hover:underline" href={href({ p: String(page + 1) })}>Siguiente →</Link> : <span />}
+          {page * PAGE < rows.length ? <AdminLink className="inline-flex min-h-11 items-center font-medium text-blueInk hover:underline" href={href({ p: String(page + 1) })}>Siguiente →</AdminLink> : <span />}
         </nav>
       )}
     </>
