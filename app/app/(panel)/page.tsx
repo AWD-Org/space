@@ -4,7 +4,7 @@ import { ChevronRight, Circle, Plus } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { getLimits, getStats, getStoreForView, hasVisibleProduct, topViewedProducts } from "@/lib/data/queries";
 import { VisitsChart } from "@/components/app/visits-chart";
-import { effectivePlan, limitsFor, PLAN_NAME } from "@/lib/plan";
+import { activeProducts, effectivePlan, limitsFor, PLAN_NAME } from "@/lib/plan";
 import { SITE_URL } from "@/lib/env";
 import { todayKey } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -37,7 +37,7 @@ export default async function HomePage() {
   const [store, base, stats, canPublish] = await Promise.all([getStoreForView(user.uid), getLimits(), getStats(user.uid, 14), hasVisibleProduct(user.uid)]);
   if (!store) return null;
   const limits = limitsFor(base, store);
-  const productCount = store.counts?.products ?? 0;
+  const productCount = activeProducts(store.counts);
 
   const url = `${SITE_URL}/${store.slug}`;
   const days = Array.from({ length: 14 }, (_, i) => todayKey(new Date(Date.now() - (13 - i) * 86_400_000)));

@@ -71,6 +71,11 @@ export function limitsFor(base: PlanLimits, store: PlanSource): PlanLimits {
   };
 }
 
+/** Productos que cuentan contra el límite del plan: todos menos los que quedaron fuera del plan. */
+export function activeProducts(counts?: { products?: number; locked?: number } | null): number {
+  return Math.max(0, (counts?.products ?? 0) - (counts?.locked ?? 0));
+}
+
 export interface UpgradeInfo {
   name: string;
   products: number;

@@ -9,6 +9,7 @@ import { getStore, storePath } from "@/lib/data/queries";
 import { parsePriceInput } from "@/lib/format";
 import { firstError, subscriptionSchema } from "@/lib/validators";
 import type { ActionResult, Store, Subscription } from "@/lib/types";
+import { enforcePlanLimits } from "@/lib/billing/enforce";
 import { refreshStore, run, UserError } from "./helpers";
 
 const ID = /^[A-Za-z0-9_-]{6,128}$/;
@@ -59,6 +60,7 @@ export async function setSubscription(storeId: string, input: Record<string, unk
     };
     const db = await getDb();
     await db.update(storePath(storeId), { subscription });
+    await enforcePlanLimits(storeId, { restore: true });
     await audit(admin.email!, storeId, "setSubscription", { status: v.status, planName: v.planName, renewsAt, billing: v.billing || null, courtesy: !!v.courtesy });
     done(store.slug);
     return undefined;
@@ -110,6 +112,7 @@ export async function setLimits(storeId: string, input: Record<string, unknown>)
     }
     const db = await getDb();
     await db.update(storePath(storeId), { limitOverrides: Object.keys(limitOverrides).length ? limitOverrides : null, updatedAt: Date.now() });
+    await enforcePlanLimits(storeId, { restore: true });
     await audit(admin.email!, storeId, "setLimits", { ...limitOverrides });
     done(store.slug);
     return undefined;

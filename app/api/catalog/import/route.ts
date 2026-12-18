@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/auth/session";
 import { getLimits, getStore, listCategories, listProducts } from "@/lib/data/queries";
-import { effectivePlan, limitsFor, PLAN_NAME } from "@/lib/plan";
+import { activeProducts, effectivePlan, limitsFor, PLAN_NAME } from "@/lib/plan";
 import { rateLimited } from "@/lib/rate-limit";
 import { decodeText, MAX_IMPORT_BYTES, MAX_XLSX_UNZIPPED_BYTES, parseCsv, parseTable, planImport, zipUncompressedSize } from "@/lib/catalog-io";
 
@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
   const plan = planImport(parsed.rows, {
     existingNames: products.map((p) => p.name),
     existingCategories: categories.map((c) => c.name),
-    productSlots: limits.products - products.length,
+    productSlots: limits.products - activeProducts({ products: products.length, locked: products.filter((p) => p.planLocked).length }),
     categorySlots: limits.categories - categories.length,
   });
 
@@ -69,7 +69,7 @@ export async function POST(req: NextRequest) {
     overLimitRows: plan.overLimitRows.slice(0, 20),
     withoutCategoryByLimit: plan.withoutCategoryByLimit,
     limits: { products: limits.products, categories: limits.categories },
-    used: { products: products.length, categories: categories.length },
+    used: { products: products.filter((p) => !p.planLocked).length, categories: categories.length },
     planName: PLAN_NAME[effectivePlan(store)],
   });
 }

@@ -5,6 +5,7 @@ import { storePath } from "@/lib/data/queries";
 import { refreshStore } from "@/lib/actions/helpers";
 import type { Store, Subscription, SubscriptionStatus } from "@/lib/types";
 import { PLAN_NAME } from "@/lib/plan";
+import { enforcePlanLimits } from "./enforce";
 import { PLAN_PRICE_CENTS, planForPrice } from "./stripe";
 
 function statusOf(s: Stripe.Subscription.Status): SubscriptionStatus {
@@ -48,6 +49,8 @@ export async function syncSubscription(sub: Stripe.Subscription, uidHint?: strin
     updatedAt: Date.now(),
   };
   await db.update(storePath(uid), { subscription: next });
+  // Si el plan cambió (subió, bajó o se canceló) los productos se ajustan a lo que cubre ahora.
+  await enforcePlanLimits(uid, { restore: true });
   refreshStore(store.slug);
   return "synced";
 }

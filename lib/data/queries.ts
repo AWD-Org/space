@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { getDb } from "@/lib/db";
-import { FREE_PLAN, type PlanLimits } from "@/lib/plan";
+import { FREE_PLAN, limitsFor, type PlanLimits } from "@/lib/plan";
 import { todayKey } from "@/lib/format";
 import type { Category, DayStats, Product, Sale, Store } from "@/lib/types";
 import { withOptions } from "@/lib/options";
@@ -40,7 +40,7 @@ export async function topViewedProducts(uid: string, views: Map<string, number>,
 
 export async function hasVisibleProduct(uid: string) {
   const db = await getDb();
-  return (await db.list<Product>(productsPath(uid), { where: [["visible", "==", true]], limit: 1 })).length > 0;
+  return (await db.list<Product>(productsPath(uid), { where: [["visible", "==", true]] })).some((p) => !p.planLocked);
 }
 
 export async function listProducts(uid: string) {
@@ -91,7 +91,10 @@ async function loadCatalogBySlug(slug: string, includeDraft: boolean): Promise<P
     db.list<Category>(categoriesPath(store.id), { orderBy: ["order", "asc"] }),
     db.list<Product>(productsPath(store.id), { orderBy: ["order", "asc"] }),
   ]);
-  return { store, categories, products: products.filter((p) => p.visible).map(withOptions) };
+  // Lo que el plan ya no cubre no se muestra: los productos fuera de plan y las fotos que pasan del tope.
+  const maxImages = limitsFor(await getLimits(), store).imagesPerProduct;
+  const shown = products.filter((p) => p.visible && !p.planLocked).map((p) => withOptions({ ...p, images: p.images.slice(0, maxImages) }));
+  return { store, categories, products: shown };
 }
 
 /**

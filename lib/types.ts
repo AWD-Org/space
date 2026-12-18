@@ -56,7 +56,8 @@ export interface Store {
   subscription?: Subscription;
   /** Límites especiales puestos a mano por el superadmin (vacío = el del plan). Se aplican en el servidor encima del plan. */
   limitOverrides?: { products?: number; categories?: number; imagesPerProduct?: number } | null;
-  counts: { products: number; categories: number };
+  /** `locked`: productos fuera del plan (no cuentan contra el límite ni se muestran). */
+  counts: { products: number; categories: number; locked?: number };
   slugChangedAt: number | null;
   /** Tutorial del panel: qué pantallas ya vio la persona (se guarda en su cuenta, no en una cookie). */
   tutorial?: { enabled?: boolean; seen?: Record<string, number> };
@@ -94,6 +95,8 @@ export interface Product {
   priceFrom: boolean;
   availability: Availability;
   visible: boolean;
+  /** El plan vigente ya no alcanza para este producto: queda fuera del catálogo hasta que haya lugar o se mejore el plan. */
+  planLocked?: boolean;
   categoryId: string | null;
   images: ImageRef[];
   /** Opciones a elegir al pedir; cada valor puede sumar un precio extra o marcarse agotado. */

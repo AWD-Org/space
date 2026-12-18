@@ -1,4 +1,4 @@
-import { limitsFor } from "@/lib/plan";
+import { activeProducts, limitsFor } from "@/lib/plan";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { backendReady } from "@/lib/db";
@@ -21,7 +21,7 @@ export default async function PanelLayout({ children }: { children: React.ReactN
   const tutorial = tutorialState(store);
   return (
     <TutorialProvider enabled={tutorial.enabled} seen={tutorial.seen}>
-    <AppShell storeName={store.name} slug={store.slug} email={user.email} atLimit={store.counts.products >= limits.products} emailVerified={user.emailVerified !== false}>
+    <AppShell storeName={store.name} slug={store.slug} email={user.email} atLimit={activeProducts(store.counts) >= limits.products} emailVerified={user.emailVerified !== false}>
       {children}
     </AppShell>
     <WelcomeTour />
