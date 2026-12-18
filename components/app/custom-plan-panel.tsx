@@ -73,7 +73,7 @@ export function CustomPlanPanel({ active, status, renewsAt, hasStripe, pastDueUn
       </div>
       <div className="mt-3 rounded-xl bg-primary/5 p-3.5 ring-1 ring-primary/40">
         <p className="text-xl font-semibold text-ink">
-          ${amountPesos} <span className="text-xs font-normal text-muted-foreground">MXN al mes, IVA incluido</span>
+          ${amountPesos} <span className="text-xs font-normal text-muted-foreground">MXN al mes, IVA incluido, durante 12 meses</span>
         </p>
         <p className="mt-1.5 text-[13px] leading-snug text-ink/70">
           {lim.products.toLocaleString("es-MX")} productos · {lim.categories} categorías · {lim.imagesPerProduct} fotos por producto · estadísticas de 12 meses
