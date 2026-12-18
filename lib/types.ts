@@ -60,6 +60,8 @@ export interface Store {
   subscription?: Subscription;
   /** Límites especiales puestos a mano por el superadmin (vacío = el del plan). Se aplican en el servidor encima del plan. */
   limitOverrides?: { products?: number; categories?: number; imagesPerProduct?: number } | null;
+  /** Plan a la medida (contrato aparte). Activa planes y cobro para esta tienda aunque el cobro general siga apagado; su plan no se cambia ni se cancela desde la cuenta. */
+  customPlan?: "galaxia" | null;
   /** `locked` y `categoriesLocked`: productos y categorías fuera del plan (no cuentan contra el límite ni se muestran). */
   counts: { products: number; categories: number; locked?: number; categoriesLocked?: number };
   slugChangedAt: number | null;

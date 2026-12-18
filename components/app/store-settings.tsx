@@ -28,7 +28,7 @@ import type { DeliveryMethod, PaymentMethod, Store } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Panel } from "./shell";
 
-export function StoreSettings({ store, host, slugDays, canHideSpaceCard }: { store: Store; host: string; slugDays: number; canHideSpaceCard: boolean }) {
+export function StoreSettings({ store, host, slugDays, canHideSpaceCard, showSpaceCardOption = true }: { store: Store; host: string; slugDays: number; canHideSpaceCard: boolean; showSpaceCardOption?: boolean }) {
   const router = useRouter();
   const [slug, setSlug] = React.useState(store.slug);
   const [logoBusy, setLogoBusy] = React.useState(false);
@@ -175,28 +175,30 @@ export function StoreSettings({ store, host, slugDays, canHideSpaceCard }: { sto
                 ))}
               </div>
             </div>
-            <div>
-              <p className="mb-2 text-sm font-medium text-ink">Tarjeta de Space</p>
-              {canHideSpaceCard ? (
-                <label className="flex items-center justify-between gap-3 rounded-xl bg-cloud px-4 py-3">
-                  <span>
-                    <span className="block text-sm font-medium text-ink">Mostrar la tarjeta de Space en mi catálogo</span>
-                    <span className="block text-sm text-muted-foreground">Es el recuadro “Crea tu propio catálogo” que sale entre tus productos. Apágalo para que tus clientes no lo vean.</span>
-                  </span>
-                  <Switch checked={!hideSpaceCard} onCheckedChange={(on) => setValue("hideSpaceCard", !on, { shouldDirty: true })} aria-label="Mostrar la tarjeta de Space en mi catálogo" />
-                </label>
-              ) : (
-                <div className="flex items-center justify-between gap-3 rounded-xl bg-cloud px-4 py-3">
-                  <span>
-                    <span className="block text-sm font-medium text-ink">Siempre visible en el plan gratis</span>
-                    <span className="block text-sm text-muted-foreground">Es el recuadro “Crea tu propio catálogo” que sale entre tus productos. Con un plan de pago puedes ocultarlo.</span>
-                  </span>
-                  <LockedHint align="end" message="Ocultar la tarjeta de Space es parte de los planes de pago.">
-                    Ocultar
-                  </LockedHint>
-                </div>
-              )}
-            </div>
+            {showSpaceCardOption && (
+              <div>
+                <p className="mb-2 text-sm font-medium text-ink">Tarjeta de Space</p>
+                {canHideSpaceCard ? (
+                  <label className="flex items-center justify-between gap-3 rounded-xl bg-cloud px-4 py-3">
+                    <span>
+                      <span className="block text-sm font-medium text-ink">Mostrar la tarjeta de Space en mi catálogo</span>
+                      <span className="block text-sm text-muted-foreground">Es el recuadro “Crea tu propio catálogo” que sale entre tus productos. Apágalo para que tus clientes no lo vean.</span>
+                    </span>
+                    <Switch checked={!hideSpaceCard} onCheckedChange={(on) => setValue("hideSpaceCard", !on, { shouldDirty: true })} aria-label="Mostrar la tarjeta de Space en mi catálogo" />
+                  </label>
+                ) : (
+                  <div className="flex items-center justify-between gap-3 rounded-xl bg-cloud px-4 py-3">
+                    <span>
+                      <span className="block text-sm font-medium text-ink">Siempre visible en el plan gratis</span>
+                      <span className="block text-sm text-muted-foreground">Es el recuadro “Crea tu propio catálogo” que sale entre tus productos. Con un plan de pago puedes ocultarlo.</span>
+                    </span>
+                    <LockedHint align="end" message="Ocultar la tarjeta de Space es parte de los planes de pago.">
+                      Ocultar
+                    </LockedHint>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </Panel>
 

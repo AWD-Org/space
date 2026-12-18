@@ -1,7 +1,8 @@
 import type { PlanId } from "@/lib/plan";
 
 export type BillingInterval = "monthly" | "annual";
-export type PaidPlanId = Exclude<PlanId, "satelite">;
+/** Planes de pago que se venden en la página (el plan a la medida no tiene precio de lista). */
+export type PaidPlanId = Exclude<PlanId, "satelite" | "galaxia">;
 
 /** Precio mensual en centavos MXN (IVA incluido). */
 export const MONTHLY_CENTS: Record<PaidPlanId, number> = { cohete: 14_900, estacion: 34_900 };

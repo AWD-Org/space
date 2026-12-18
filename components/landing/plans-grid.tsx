@@ -7,7 +7,7 @@ import { IntervalToggle } from "@/components/app/plan-panel";
 import { FREE_PLAN, PLAN_LIMITS, PLAN_NAME, type PlanId } from "@/lib/plan";
 import { ANNUAL_CENTS, MONTHLY_CENTS, annualPerMonthPesos, annualSavingsPesos, centsToPesos, type BillingInterval } from "@/lib/plan-prices";
 
-const ORDER: PlanId[] = ["satelite", "cohete", "estacion"];
+const ORDER: Exclude<PlanId, "galaxia">[] = ["satelite", "cohete", "estacion"];
 
 const statsLabel = (days: number) => (days === 365 ? "12 meses" : `${days} días`);
 

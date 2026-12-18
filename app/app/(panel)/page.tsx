@@ -4,7 +4,7 @@ import { ChevronRight, Circle, Plus } from "lucide-react";
 import { requireUser } from "@/lib/auth/session";
 import { getLimits, getStats, getStoreForView, hasVisibleProduct, topViewedProducts } from "@/lib/data/queries";
 import { VisitsChart } from "@/components/app/visits-chart";
-import { activeCategories, activeProducts, effectivePlan, limitsFor, PLAN_NAME } from "@/lib/plan";
+import { activeCategories, activeProducts, effectivePlan, limitsFor, PLAN_NAME, plansEnabled } from "@/lib/plan";
 import { SITE_URL } from "@/lib/env";
 import { todayKey } from "@/lib/format";
 import { Button } from "@/components/ui/button";
@@ -136,13 +136,15 @@ export default async function HomePage() {
           </Panel>
         </div>
 
-        <Panel title={`Tu plan ${PLAN_NAME[effectivePlan(store)]}`}>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Meter label="Productos" used={productCount} max={limits.products} />
-            <Meter label="Categorías" used={activeCategories(store.counts)} max={limits.categories} />
-          </div>
-          <p className="mt-4 text-sm text-muted-foreground">Hasta {limits.imagesPerProduct} fotos por producto. Space no cobra comisión por tus ventas.</p>
-        </Panel>
+        {plansEnabled(store) && (
+          <Panel title={`Tu plan ${PLAN_NAME[effectivePlan(store)]}`}>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Meter label="Productos" used={productCount} max={limits.products} />
+              <Meter label="Categorías" used={activeCategories(store.counts)} max={limits.categories} />
+            </div>
+            <p className="mt-4 text-sm text-muted-foreground">Hasta {limits.imagesPerProduct} fotos por producto. Space no cobra comisión por tus ventas.</p>
+          </Panel>
+        )}
       </div>
     </>
   );
