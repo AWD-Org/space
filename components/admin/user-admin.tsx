@@ -66,14 +66,15 @@ function Item({ label, children }: { label: string; children: React.ReactNode })
 function ManualForm({ u, busy, locked, exec }: { u: AdminUser; busy: boolean; locked: boolean; exec: Exec }) {
   const [f, setF] = React.useState({ planName: u.planName, status: u.subStatus, renewsOn: u.renewsOn, amount: u.amount, note: u.note, billing: u.billing, courtesy: u.courtesy });
   const set = (k: "planName" | "status" | "renewsOn" | "amount" | "note" | "billing") => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setF((p) => ({ ...p, [k]: e.target.value }));
+  // Galaxia es un plan a la medida: se asigna en «Plan de la cuenta», no aquí. Solo se muestra si la cuenta ya lo tiene (o un nombre histórico), para no perder su valor.
+  const manualPlans = [...PLAN_OPTIONS.filter((p) => p !== "Galaxia" || f.planName === "Galaxia"), ...((PLAN_OPTIONS as readonly string[]).includes(f.planName) ? [] : [f.planName])];
   return (
     <div id={`manual-${u.id}`} className="mt-1 space-y-3">
       <p className="text-xs text-muted-foreground">Cambia solo el registro que guarda Space. No cobra ni modifica nada en Stripe.</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <Field label="Plan" htmlFor={`plan-${u.id}`}>
           <Select id={`plan-${u.id}`} value={f.planName} onChange={set("planName")} disabled={locked}>
-            {!(PLAN_OPTIONS as readonly string[]).includes(f.planName) && <option value={f.planName}>{f.planName}</option>}
-            {PLAN_OPTIONS.map((p) => (
+            {manualPlans.map((p) => (
               <option key={p} value={p}>{p}</option>
             ))}
           </Select>
