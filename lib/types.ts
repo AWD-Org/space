@@ -48,6 +48,8 @@ export interface Store {
   accent: string; // color de acento del catálogo
   /** Cómo se ajustan las fotos a la tarjeta: "cover" llena y recorta, "contain" muestra la foto completa. Sin valor: "cover". */
   imageFit?: "cover" | "contain";
+  /** Ocultar la tarjeta de Space del catálogo. Solo vale en planes de pago: con el plan gratis la tarjeta siempre se ve. */
+  hideSpaceCard?: boolean;
   logo: ImageRef | null;
   isOpen: boolean;
   /** Pausa temporal pedida por el dueño (ms). Mientras no pase, el catálogo no toma pedidos. */

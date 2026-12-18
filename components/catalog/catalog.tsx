@@ -25,7 +25,7 @@ const BagSheet = dynamic(() => import("./bag-sheet").then((m) => m.BagSheet), { 
 
 export type CatalogStore = Pick<
   Store,
-  "id" | "name" | "slug" | "tagline" | "whatsapp" | "paymentMethods" | "deliveryMethods" | "accent" | "imageFit" | "logo" | "isOpen" | "socials"
+  "id" | "name" | "slug" | "tagline" | "whatsapp" | "paymentMethods" | "deliveryMethods" | "accent" | "imageFit" | "logo" | "isOpen" | "socials" | "hideSpaceCard"
 >;
 
 interface CatalogProps {
@@ -179,7 +179,7 @@ function CatalogInner({ store, categories, products, initialProductSlug, track: 
   const showSidebar = categoryOptions.length > 0 || hasSoldOut || hasNew || pricedCount > 1;
   const filtering = Boolean(normalized) || cats.length > 0 || onlyAvailable || onlyNew || minPrice !== "" || maxPrice !== "";
   // Tarjeta de captación: solo en catálogos públicos, sin búsqueda ni filtros activos.
-  const ctaSlotMap = !ownerPreview && shouldTrack && !filtering ? ctaSlots(visible.length, showSidebar) : new Map<number, string[]>();
+  const ctaSlotMap = !ownerPreview && shouldTrack && !filtering && !store.hideSpaceCard ? ctaSlots(visible.length, showSidebar) : new Map<number, string[]>();
   function clearFilters() {
     setQuery("");
     setCats([]);
