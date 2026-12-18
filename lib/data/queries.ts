@@ -75,8 +75,11 @@ export const getLimits = unstable_cache(
   { revalidate: 600, tags: ["plan"] }
 );
 
+/** Campos de la tienda que no se mandan al navegador de quien visita el catálogo (el dueño, su plan y sus datos de cobro). */
+type PrivateStoreFields = "ownerId" | "ownerEmail" | "subscription" | "limitOverrides" | "customPlan" | "tutorial" | "counts" | "slugChangedAt";
+
 export interface PublicCatalog {
-  store: Store;
+  store: Omit<Store, PrivateStoreFields>;
   categories: Category[];
   products: Product[];
 }
@@ -100,7 +103,9 @@ async function loadCatalogBySlug(slug: string, includeDraft: boolean): Promise<P
     .map((p) => withOptions({ ...p, categoryId: p.categoryId && lockedCats.has(p.categoryId) ? null : p.categoryId, images: p.images.slice(0, maxImages) }));
   // La tarjeta de Space solo se puede ocultar con un plan de pago vigente; con el gratis siempre se ve.
   const hideSpaceCard = Boolean(store.hideSpaceCard) && effectivePlan(store) !== "satelite";
-  return { store: { ...store, hideSpaceCard }, categories: categories.filter((c) => !c.planLocked), products: shown };
+  // Al navegador solo llega lo que el catálogo necesita: nunca el correo del dueño, su suscripción ni los ids de Stripe.
+  const { ownerId: _o, ownerEmail: _e, subscription: _s, limitOverrides: _l, customPlan: _c, tutorial: _t, counts: _n, slugChangedAt: _g, ...publicStore } = store;
+  return { store: { ...publicStore, hideSpaceCard }, categories: categories.filter((c) => !c.planLocked), products: shown };
 }
 
 /**
