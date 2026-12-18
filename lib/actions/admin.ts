@@ -9,6 +9,7 @@ import { getStore, storePath } from "@/lib/data/queries";
 import { parsePriceInput } from "@/lib/format";
 import { firstError, subscriptionSchema } from "@/lib/validators";
 import type { ActionResult, Store, Subscription } from "@/lib/types";
+import { enforcePlanLimits } from "@/lib/billing/enforce";
 import { refreshStore, run, UserError } from "./helpers";
 
 const ID = /^[A-Za-z0-9_-]{6,128}$/;
@@ -49,13 +50,18 @@ export async function setSubscription(storeId: string, input: Record<string, unk
       amountCents = parsePriceInput(v.amount);
       if (amountCents == null || amountCents < 0 || amountCents > 100_000_000) throw new UserError("Monto no válido.");
     }
+    const prev = store.subscription;
     const subscription: Subscription = {
+      ...(prev?.stripeCustomerId ? { stripeCustomerId: prev.stripeCustomerId } : {}),
+      ...(prev?.stripeSubscriptionId ? { stripeSubscriptionId: prev.stripeSubscriptionId } : {}),
       planName: v.planName, status: v.status, renewsAt, amountCents, note: v.note, updatedAt: Date.now(),
       ...(v.billing ? { billing: v.billing } : {}),
       ...(v.courtesy ? { courtesy: true } : {}),
+      ...(v.status === "past_due" ? { pastDueSince: prev?.status === "past_due" && prev.pastDueSince ? prev.pastDueSince : Date.now() } : {}),
     };
     const db = await getDb();
     await db.update(storePath(storeId), { subscription });
+    await enforcePlanLimits(storeId, { restore: true });
     await audit(admin.email!, storeId, "setSubscription", { status: v.status, planName: v.planName, renewsAt, billing: v.billing || null, courtesy: !!v.courtesy });
     done(store.slug);
     return undefined;
@@ -89,7 +95,7 @@ export async function setStoreState(storeId: string, input: { status?: "draft" |
 const limitField = (label: string) =>
   z.string().trim().max(6, `${label} no válido.`).regex(/^\d*$/, `${label}: solo números enteros.`);
 
-/** Límites especiales por tienda (vacío = el del plan). Se guardan y se ven; el servidor aún no los aplica. */
+/** Límites especiales por tienda (vacío = el del plan). El servidor los aplica encima del plan. */
 export async function setLimits(storeId: string, input: Record<string, unknown>): Promise<ActionResult> {
   return run(async () => {
     const admin = await requireAdminForAction({ fresh: true });
@@ -107,7 +113,23 @@ export async function setLimits(storeId: string, input: Record<string, unknown>)
     }
     const db = await getDb();
     await db.update(storePath(storeId), { limitOverrides: Object.keys(limitOverrides).length ? limitOverrides : null, updatedAt: Date.now() });
+    await enforcePlanLimits(storeId, { restore: true });
     await audit(admin.email!, storeId, "setLimits", { ...limitOverrides });
+    done(store.slug);
+    return undefined;
+  });
+}
+
+/** Asigna o quita el plan a la medida de una tienda (Galaxia). Con él la tienda usa planes y cobro aunque el cobro general siga apagado. */
+export async function setCustomPlan(storeId: string, plan: "" | "galaxia"): Promise<ActionResult> {
+  return run(async () => {
+    const admin = await requireAdminForAction({ fresh: true });
+    if (plan !== "" && plan !== "galaxia") throw new UserError("Plan no válido.");
+    const store = await target(storeId);
+    const db = await getDb();
+    await db.update(storePath(storeId), { customPlan: plan || null, updatedAt: Date.now() });
+    await enforcePlanLimits(storeId, { restore: true });
+    await audit(admin.email!, storeId, "setCustomPlan", { plan: plan || null });
     done(store.slug);
     return undefined;
   });

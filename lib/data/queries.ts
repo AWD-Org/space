@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { getDb } from "@/lib/db";
-import { FREE_PLAN, type PlanLimits } from "@/lib/plan";
+import { effectivePlan, FREE_PLAN, limitsFor, type PlanLimits } from "@/lib/plan";
 import { todayKey } from "@/lib/format";
 import type { Category, DayStats, Product, Sale, Store } from "@/lib/types";
 import { withOptions } from "@/lib/options";
@@ -40,7 +40,7 @@ export async function topViewedProducts(uid: string, views: Map<string, number>,
 
 export async function hasVisibleProduct(uid: string) {
   const db = await getDb();
-  return (await db.list<Product>(productsPath(uid), { where: [["visible", "==", true]], limit: 1 })).length > 0;
+  return (await db.list<Product>(productsPath(uid), { where: [["visible", "==", true]] })).some((p) => !p.planLocked);
 }
 
 export async function listProducts(uid: string) {
@@ -75,8 +75,11 @@ export const getLimits = unstable_cache(
   { revalidate: 600, tags: ["plan"] }
 );
 
+/** Campos de la tienda que no se mandan al navegador de quien visita el catálogo (el dueño, su plan y sus datos de cobro). */
+type PrivateStoreFields = "ownerId" | "ownerEmail" | "subscription" | "limitOverrides" | "customPlan" | "tutorial" | "counts" | "slugChangedAt";
+
 export interface PublicCatalog {
-  store: Store;
+  store: Omit<Store, PrivateStoreFields>;
   categories: Category[];
   products: Product[];
 }
@@ -91,7 +94,18 @@ async function loadCatalogBySlug(slug: string, includeDraft: boolean): Promise<P
     db.list<Category>(categoriesPath(store.id), { orderBy: ["order", "asc"] }),
     db.list<Product>(productsPath(store.id), { orderBy: ["order", "asc"] }),
   ]);
-  return { store, categories, products: products.filter((p) => p.visible).map(withOptions) };
+  // Lo que el plan ya no cubre no se muestra: los productos fuera de plan y las fotos que pasan del tope.
+  const maxImages = limitsFor(await getLimits(), store).imagesPerProduct;
+  // Las categorías fuera del plan tampoco se muestran: sus productos aparecen sin categoría hasta que vuelvan.
+  const lockedCats = new Set(categories.filter((c) => c.planLocked).map((c) => c.id));
+  const shown = products
+    .filter((p) => p.visible && !p.planLocked)
+    .map((p) => withOptions({ ...p, categoryId: p.categoryId && lockedCats.has(p.categoryId) ? null : p.categoryId, images: p.images.slice(0, maxImages) }));
+  // La tarjeta de Space solo se puede ocultar con un plan de pago vigente; con el gratis siempre se ve.
+  const hideSpaceCard = Boolean(store.hideSpaceCard) && effectivePlan(store) !== "satelite";
+  // Al navegador solo llega lo que el catálogo necesita: nunca el correo del dueño, su suscripción ni los ids de Stripe.
+  const { ownerId: _o, ownerEmail: _e, subscription: _s, limitOverrides: _l, customPlan: _c, tutorial: _t, counts: _n, slugChangedAt: _g, ...publicStore } = store;
+  return { store: { ...publicStore, hideSpaceCard }, categories: categories.filter((c) => !c.planLocked), products: shown };
 }
 
 /**

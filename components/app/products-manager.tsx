@@ -1,5 +1,7 @@
 "use client";
 
+import { LockedHint } from "./upgrade-hint";
+import type { UpgradeInfo } from "@/lib/plan";
 import * as React from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -7,13 +9,13 @@ import { useRouter } from "next/navigation";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, TouchSensor, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { Check, ChevronDown, Copy, Eye, EyeOff, FileSpreadsheet, FolderInput, GripVertical, Loader2, Minus, MoreVertical, Boxes, CircleDollarSign, PackageCheck, PackageX, Pencil, Plus, Tags, Trash2 } from "lucide-react";
+import { Check, ChevronDown, Copy, Eye, EyeOff, Lock, Power, FileSpreadsheet, FolderInput, GripVertical, Loader2, Minus, MoreVertical, Boxes, CircleDollarSign, PackageCheck, PackageX, Pencil, Plus, Tags, Trash2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Select } from "@/components/ui/select";
 import { toast } from "@/lib/toast";
 import { safe } from "@/lib/client/safe-action";
 import { Button } from "@/components/ui/button";
-import { bulkProducts, duplicateProduct, reorderProducts, setAvailability, type BulkOp } from "@/lib/actions/product";
+import { bulkProducts, duplicateProduct, reorderProducts, setAvailability, setPlanLock, syncPlanLimits, type BulkOp } from "@/lib/actions/product";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { formatPrice } from "@/lib/format";
 import { isSoldOut } from "@/lib/options";
@@ -37,6 +39,9 @@ function Row({
   onVisible,
   onDuplicate,
   onDelete,
+  onPlanLock,
+  overPlan,
+  canActivate,
   duplicating,
 }: {
   product: Product;
@@ -48,10 +53,17 @@ function Row({
   onVisible: (v: boolean) => void;
   onDuplicate: () => void;
   onDelete: () => void;
+  /** Activa (false) o desactiva (true) el producto por el plan. */
+  onPlanLock: (locked: boolean) => void;
+  /** El catálogo tiene más productos que los que cubre el plan. */
+  overPlan: boolean;
+  /** Hay lugar en el plan para activar un producto más. */
+  canActivate: boolean;
   duplicating: boolean;
 }) {
   const router = useRouter();
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: product.id });
+  const locked = Boolean(product.planLocked);
   const soldOut = product.availability === "soldout";
   const out = isSoldOut(product);
   const stock = stockLabel(product);
@@ -67,10 +79,16 @@ function Row({
           {category && <span>· {category}</span>}
           {out && <span className="font-medium text-[#9A3412]">· Agotado</span>}
           {stock && !(out && stock === "Sin stock") && <span className="tabular-nums">· {stock}</span>}
-          {!product.visible && (
-            <span className="inline-flex items-center gap-1">
-              · <EyeOff className="h-3.5 w-3.5" aria-hidden /> Oculto
+          {locked ? (
+            <span className="inline-flex items-center gap-1 font-medium text-[#9A3412]">
+              · <Lock className="h-3.5 w-3.5" aria-hidden /> Fuera de tu plan
             </span>
+          ) : (
+            !product.visible && (
+              <span className="inline-flex items-center gap-1">
+                · <EyeOff className="h-3.5 w-3.5" aria-hidden /> Oculto
+              </span>
+            )
           )}
         </p>
       </div>
@@ -81,7 +99,7 @@ function Row({
     <li
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn("bg-white py-3 pr-1 transition-colors sm:pr-2", isDragging && "relative z-10 rounded-xl shadow-lg", selected && "bg-primary/[0.04]", duplicating && "pointer-events-none opacity-60")}
+      className={cn("bg-white py-3 pr-1 transition-colors sm:pr-2", locked && "bg-cloud/60", isDragging && "relative z-10 rounded-xl shadow-lg", selected && "bg-primary/[0.04]", duplicating && "pointer-events-none opacity-60")}
     >
       <div className="flex items-center gap-1 sm:gap-2">
         <CheckBox checked={selected} onChange={onToggle} label={`Elegir ${product.name}`} />
@@ -92,16 +110,22 @@ function Row({
           {body}
         </Link>
         {/* Lo de todos los días va en la misma línea: «Vendí» siempre; agotado y ocultar como íconos desde tablet (en móvil, en el menú). */}
-        <button type="button" onClick={onStock} aria-label={`Vendí ${product.name}`} title="Registrar una venta" className={cn(tool, "bg-primary text-white hover:bg-primary/90 sm:flex sm:w-auto sm:flex-row sm:gap-1.5 sm:px-3.5 sm:text-sm sm:font-medium")}>
+        <button type="button" data-tour="prod-sold" onClick={onStock} aria-label={`Vendí ${product.name}`} title="Registrar una venta" className={cn(tool, "bg-primary text-white hover:bg-primary/90 sm:flex sm:w-auto sm:flex-row sm:gap-1.5 sm:px-3.5 sm:text-sm sm:font-medium")}>
           <CircleDollarSign className="h-5 w-5 sm:h-4 sm:w-4" aria-hidden />
           <span className="hidden sm:inline">Vendí</span>
         </button>
         <button type="button" onClick={() => onAvailability(soldOut ? "available" : "soldout")} aria-label={`${soldOut ? "Marcar disponible" : "Marcar agotado"}: ${product.name}`} title={soldOut ? "Marcar disponible" : "Marcar agotado"} className={cn(tool, "hidden text-slate hover:bg-cloud hover:text-ink sm:grid")}>
           {soldOut ? <PackageCheck className="h-5 w-5" aria-hidden /> : <PackageX className="h-5 w-5" aria-hidden />}
         </button>
-        <button type="button" onClick={() => onVisible(!product.visible)} aria-label={`${product.visible ? "Ocultar" : "Mostrar"}: ${product.name}`} title={product.visible ? "Ocultar del catálogo" : "Mostrar en el catálogo"} className={cn(tool, "hidden text-slate hover:bg-cloud hover:text-ink sm:grid")}>
-          {product.visible ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
-        </button>
+        {locked ? (
+          <button type="button" onClick={() => onPlanLock(false)} disabled={!canActivate} aria-label={`Activar en mi plan: ${product.name}`} title={canActivate ? "Activar en mi plan" : "No hay lugar en tu plan: desactiva otro producto o mejora tu plan"} className={cn(tool, "hidden text-slate hover:bg-cloud hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 sm:grid")}>
+            <Power className="h-5 w-5" aria-hidden />
+          </button>
+        ) : (
+          <button type="button" onClick={() => onVisible(!product.visible)} aria-label={`${product.visible ? "Ocultar" : "Mostrar"}: ${product.name}`} title={product.visible ? "Ocultar del catálogo" : "Mostrar en el catálogo"} className={cn(tool, "hidden text-slate hover:bg-cloud hover:text-ink sm:grid")}>
+            {product.visible ? <EyeOff className="h-5 w-5" aria-hidden /> : <Eye className="h-5 w-5" aria-hidden />}
+          </button>
+        )}
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={`Más acciones de ${product.name}`}
@@ -116,9 +140,21 @@ function Row({
             <DropdownMenuItem className="sm:hidden" onSelect={() => onAvailability(soldOut ? "available" : "soldout")}>
               {soldOut ? <PackageCheck /> : <PackageX />} {soldOut ? "Marcar disponible" : "Marcar agotado"}
             </DropdownMenuItem>
-            <DropdownMenuItem className="sm:hidden" onSelect={() => onVisible(!product.visible)}>
-              {product.visible ? <EyeOff /> : <Eye />} {product.visible ? "Ocultar del catálogo" : "Mostrar en el catálogo"}
-            </DropdownMenuItem>
+            {!locked && (
+              <DropdownMenuItem className="sm:hidden" onSelect={() => onVisible(!product.visible)}>
+                {product.visible ? <EyeOff /> : <Eye />} {product.visible ? "Ocultar del catálogo" : "Mostrar en el catálogo"}
+              </DropdownMenuItem>
+            )}
+            {locked && (
+              <DropdownMenuItem disabled={!canActivate} onSelect={() => onPlanLock(false)}>
+                <Power /> {canActivate ? "Activar en mi plan" : "Sin lugar en tu plan"}
+              </DropdownMenuItem>
+            )}
+            {!locked && overPlan && (
+              <DropdownMenuItem onSelect={() => onPlanLock(true)}>
+                <Lock /> Desactivar para liberar lugar
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem disabled={duplicating} onSelect={onDuplicate}>
               <Copy /> Duplicar
             </DropdownMenuItem>
@@ -133,7 +169,7 @@ function Row({
   );
 }
 
-export function ProductsManager({ products: initial, categories, limit, categoryLimit }: { products: Product[]; categories: Category[]; limit: number; categoryLimit: number }) {
+export function ProductsManager({ products: initial, categories, limit, categoryLimit, upgrade }: { products: Product[]; categories: Category[]; limit: number; categoryLimit: number; upgrade: UpgradeInfo | null }) {
   const router = useRouter();
   const [products, setProducts] = React.useState(initial);
   const [catsOpen, setCatsOpen] = React.useState(false);
@@ -188,6 +224,25 @@ export function ProductsManager({ products: initial, categories, limit, category
     toast.success(visible ? "Ya se ve en tu catálogo." : "Quedó oculto de tu catálogo.");
   }
 
+  async function changePlanLock(id: string, locked: boolean) {
+    const res = await safe(() => setPlanLock(id, locked));
+    if (!res.ok) {
+      toast.error(res.error);
+      return;
+    }
+    toast.success(locked ? "Quedó fuera del catálogo. Ya puedes activar otro." : "Ya se ve en tu catálogo.");
+    router.refresh();
+  }
+
+  // Red de seguridad: si el panel ve más productos activos que el plan, el servidor deja fuera el excedente.
+  const overSynced = React.useRef(false);
+  React.useEffect(() => {
+    const over = initial.filter((p) => !p.planLocked).length > limit || categories.filter((c) => !c.planLocked).length > categoryLimit;
+    if (overSynced.current || !over) return;
+    overSynced.current = true;
+    void safe(() => syncPlanLimits()).then((r) => r.ok && router.refresh());
+  }, [initial, limit, categories, categoryLimit, router]);
+
   async function removeOne() {
     if (!toDelete) return;
     const id = toDelete.id;
@@ -241,7 +296,10 @@ export function ProductsManager({ products: initial, categories, limit, category
   const canAvailable = chosen.some((p) => p.availability === "soldout");
   const canHide = chosen.some((p) => p.visible);
   const canShow = chosen.some((p) => !p.visible);
-  const atLimit = products.length >= limit;
+  const lockedCount = products.filter((p) => p.planLocked).length;
+  const activeCount = products.length - lockedCount;
+  const atLimit = activeCount >= limit;
+  const canActivate = activeCount < limit;
   const catName = new Map(categories.map((c) => [c.id, c.name]));
 
   return (
@@ -249,23 +307,28 @@ export function ProductsManager({ products: initial, categories, limit, category
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-[1.75rem] font-semibold leading-tight text-ink sm:text-3xl">Productos</h1>
-          <p className="mt-1 tabular-nums text-muted-foreground">
-            {products.length} de {limit} en tu plan
+          <p data-tour="prod-count" className="mt-1 tabular-nums text-muted-foreground">
+            {activeCount} de {limit} en tu plan
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={() => setImportOpen(true)}>
+          <Button variant="secondary" data-tour="prod-import" onClick={() => setImportOpen(true)}>
             <FileSpreadsheet />
             Importar
           </Button>
-          <Button variant="secondary" onClick={() => setCatsOpen(true)}>
+          <Button variant="secondary" data-tour="prod-cats" onClick={() => setCatsOpen(true)}>
             <Tags />
             Categorías
           </Button>
           {atLimit ? (
-            <Button disabled className="hidden sm:inline-flex">
+            <LockedHint
+              align="end"
+              showPlansLink={!!upgrade}
+              className="hidden h-12 rounded-xl bg-cloud px-5 sm:inline-flex"
+              message={upgrade ? `Llegaste a ${limit} productos. Mejora a ${upgrade.name} para tener hasta ${upgrade.products}.` : `Llegaste al máximo de ${limit} productos. Escríbenos a space@amoxtli.tech si necesitas más.`}
+            >
               Llegaste al máximo
-            </Button>
+            </LockedHint>
           ) : (
             <Button asChild className="hidden sm:inline-flex">
               <Link href="/app/productos/nuevo">
@@ -277,9 +340,29 @@ export function ProductsManager({ products: initial, categories, limit, category
         </div>
       </div>
 
-      {atLimit && (
+      {lockedCount > 0 && (
         <p className="mb-4 rounded-xl bg-[#FEF3E2] px-4 py-3 text-sm text-[#7C2D12]">
-          Tienes {limit} productos, el máximo del plan gratis. Borra o reemplaza uno para subir otro.
+          Tu plan cubre {limit} productos activos y {lockedCount === 1 ? "1 producto quedó fuera" : `${lockedCount} productos quedaron fuera`} del catálogo. No se borró nada. Para activar uno, desactiva otro desde su menú
+          {upgrade ? (
+            <>
+              , o <Link href="/app/cuenta" className="font-medium underline underline-offset-2">mejora a {upgrade.name}</Link> para recuperarlos.
+            </>
+          ) : (
+            "."
+          )}
+        </p>
+      )}
+
+      {atLimit && lockedCount === 0 && (
+        <p className="mb-4 rounded-xl bg-[#FEF3E2] px-4 py-3 text-sm text-[#7C2D12]">
+          Tienes {limit} productos, el máximo de tu plan. Borra o reemplaza uno para subir otro
+          {upgrade ? (
+            <>
+              , o <Link href="/app/cuenta" className="font-medium underline underline-offset-2">mejora a {upgrade.name}</Link> para tener hasta {upgrade.products}.
+            </>
+          ) : (
+            "."
+          )}
         </p>
       )}
 
@@ -341,14 +424,14 @@ export function ProductsManager({ products: initial, categories, limit, category
                       <Eye /> Mostrar en el catálogo
                     </DropdownMenuItem>
                   )}
-                  {categories.length > 0 && (
+                  {categories.some((c) => !c.planLocked) && (
                     <DropdownMenuSub>
                       <DropdownMenuSubTrigger>
                         <FolderInput /> Mover a categoría
                       </DropdownMenuSubTrigger>
                       <DropdownMenuSubContent>
                         <DropdownMenuItem onSelect={() => bulk({ type: "category", categoryId: null }, "Categoría cambiada en {n}.")}>Sin categoría</DropdownMenuItem>
-                        {categories.map((c) => (
+                        {categories.filter((c) => !c.planLocked).map((c) => (
                           <DropdownMenuItem key={c.id} onSelect={() => bulk({ type: "category", categoryId: c.id }, "Categoría cambiada en {n}.")}>
                             {c.name}
                           </DropdownMenuItem>
@@ -382,6 +465,9 @@ export function ProductsManager({ products: initial, categories, limit, category
                     onVisible={(v) => changeVisible(p.id, v)}
                     onDuplicate={() => duplicate(p.id)}
                     onDelete={() => setToDelete(p)}
+                    onPlanLock={(l) => changePlanLock(p.id, l)}
+                    overPlan={lockedCount > 0}
+                    canActivate={canActivate}
                     duplicating={dupBusy === p.id}
                   />
                 ))}
@@ -411,7 +497,7 @@ export function ProductsManager({ products: initial, categories, limit, category
       />
       {sheetsSeen.current.stock && <StockSheet product={stockFor ? products.find((x) => x.id === stockFor.id) ?? stockFor : null} open={stockOpen} onOpenChange={setStockOpen} />}
       {sheetsSeen.current.import && <ImportSheet open={importOpen} onOpenChange={setImportOpen} hasProducts={products.length > 0} />}
-      {sheetsSeen.current.cats && <CategoriesSheet open={catsOpen} onOpenChange={setCatsOpen} categories={categories} limit={categoryLimit} />}
+      {sheetsSeen.current.cats && <CategoriesSheet open={catsOpen} onOpenChange={setCatsOpen} categories={categories} limit={categoryLimit} upgrade={upgrade} />}
     </>
   );
 }

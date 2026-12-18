@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { AuthForm } from "@/components/auth/auth-form";
+import { Analytics } from "@/components/analytics";
 import { getSessionUser } from "@/lib/auth/session";
 
 export const metadata: Metadata = {
@@ -11,5 +12,10 @@ export const metadata: Metadata = {
 
 export default async function SignUpPage() {
   if (await getSessionUser()) redirect("/app");
-  return <AuthForm mode="signup" />;
+  return (
+    <>
+      <Analytics event="signup_started" />
+      <AuthForm mode="signup" />
+    </>
+  );
 }

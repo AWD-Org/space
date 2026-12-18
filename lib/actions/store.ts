@@ -6,6 +6,7 @@ import { getLimits, getStore, listProducts, slugPath, storePath } from "@/lib/da
 import { DEFAULT_DELIVERY } from "@/lib/delivery";
 import { brandProblem, slugProblem, slugify } from "@/lib/slug";
 import { createStoreSchema, firstError, updateStoreSchema } from "@/lib/validators";
+import { effectivePlan } from "@/lib/plan";
 import type { ActionResult, Store } from "@/lib/types";
 import { refreshStore, run, UserError } from "./helpers";
 
@@ -82,6 +83,10 @@ export async function updateStore(input: Record<string, unknown>): Promise<Actio
       const problem = brandProblem(parsed.data.name, user.email);
       if (problem) throw new UserError(problem);
     }
+    // Con el plan gratis la tarjeta de Space siempre se ve: el servidor no deja ocultarla aunque la petición lo pida.
+    if (parsed.data.hideSpaceCard && effectivePlan(store) === "satelite") {
+      throw new UserError("Ocultar la tarjeta de Space es parte de los planes de pago.");
+    }
     const db = await getDb();
     await db.update(storePath(user.uid), { ...parsed.data, updatedAt: Date.now() });
     refreshStore(store.slug);
@@ -131,7 +136,7 @@ export async function setPublished(published: boolean): Promise<ActionResult> {
     if (!store) throw new UserError("Primero crea tu tienda.");
     if (published) {
       const products = await listProducts(user.uid);
-      if (!products.some((p) => p.visible)) throw new UserError("Agrega al menos un producto visible antes de publicar.");
+      if (!products.some((p) => p.visible && !p.planLocked)) throw new UserError("Agrega al menos un producto visible antes de publicar.");
     }
     const db = await getDb();
     await db.update(storePath(user.uid), { status: published ? "published" : "draft", updatedAt: Date.now() });

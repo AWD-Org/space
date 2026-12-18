@@ -1,22 +1,31 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/auth/session";
-import { getSales, getStats, getStoreForView, topViewedProducts } from "@/lib/data/queries";
+import { getLimits, getSales, getStats, getStoreForView, topViewedProducts } from "@/lib/data/queries";
 import { formatPrice, todayKey } from "@/lib/format";
+import { limitsFor } from "@/lib/plan";
 import { UndoSaleButton } from "@/components/app/undo-sale-button";
 import { PageHeader, Panel } from "@/components/app/shell";
+import { LockedHint } from "@/components/app/upgrade-hint";
+import { VisitsChart } from "@/components/app/visits-chart";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Estadísticas" };
-const RANGES = [7, 30, 90] as const;
+const RANGES = [7, 30, 90, 365] as const;
+const RANGE_LABEL: Record<number, string> = { 7: "7 días", 30: "30 días", 90: "90 días", 365: "12 meses" };
+const UPGRADE_FOR: Record<number, string> = { 90: "Cohete", 365: "Estación" };
 const dayFmt = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short" });
 
 export default async function StatsPage({ searchParams }: { searchParams: Promise<{ dias?: string }> }) {
   const user = await requireUser();
   const { dias } = await searchParams;
-  const range = (RANGES as readonly number[]).includes(Number(dias)) ? Number(dias) : 30;
-  const [store, stats, sales] = await Promise.all([getStoreForView(user.uid), getStats(user.uid, range), getSales(user.uid, range)]);
+  const [store, base] = await Promise.all([getStoreForView(user.uid), getLimits()]);
   if (!store) return null;
+  // El historial visible depende del plan: lo que excede se muestra bloqueado y se corta también en el servidor.
+  const maxDays = limitsFor(base, store).statsDays;
+  const wanted = Number(dias);
+  const range = (RANGES as readonly number[]).includes(wanted) && wanted <= maxDays ? wanted : 30;
+  const [stats, sales] = await Promise.all([getStats(user.uid, range), getSales(user.uid, range)]);
 
   const days = Array.from({ length: range }, (_, i) => todayKey(new Date(Date.now() - (range - 1 - i) * 86_400_000)));
   const byDay = new Map(stats.map((s) => [s.date, s]));
@@ -24,8 +33,6 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
   const views = series.reduce((n, d) => n + d.views, 0);
   const orders = series.reduce((n, d) => n + d.orders, 0);
   const rate = views ? Math.round((orders / views) * 1000) / 10 : 0;
-  const maxViews = Math.max(1, ...series.map((d) => d.views));
-  const best = series.reduce((a, b) => (b.views > a.views ? b : a), series[0]);
 
   const pv = new Map<string, number>();
   for (const s of stats) for (const [id, n] of Object.entries(s.productViews ?? {})) pv.set(id, (pv.get(id) ?? 0) + n);
@@ -50,12 +57,18 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
         title="Estadísticas"
         description="Qué tanto se ve tu catálogo y cuántos pedidos salen de él."
         action={
-          <nav aria-label="Periodo" className="flex gap-1 rounded-full bg-cloud p-1">
-            {RANGES.map((r) => (
-              <Link key={r} href={`/app/estadisticas?dias=${r}`} aria-current={r === range ? "page" : undefined} className={cn("inline-flex min-h-11 items-center rounded-full px-3.5 py-1.5 text-sm font-medium", r === range ? "bg-white text-ink shadow-sm" : "text-muted-foreground hover:text-ink")}>
-                {r} días
-              </Link>
-            ))}
+          <nav aria-label="Periodo" data-tour="stats-range" className="flex w-full justify-between gap-0.5 rounded-full bg-cloud p-1 sm:w-auto sm:justify-start sm:gap-1">
+            {RANGES.map((r) =>
+              r <= maxDays ? (
+                <Link key={r} href={`/app/estadisticas?dias=${r}`} aria-current={r === range ? "page" : undefined} className={cn("inline-flex min-h-11 items-center whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium sm:px-3.5", r === range ? "bg-white text-ink shadow-sm" : "text-muted-foreground hover:text-ink")}>
+                  {RANGE_LABEL[r]}
+                </Link>
+              ) : (
+                <LockedHint key={r} align="end" message={`Mejora a ${UPGRADE_FOR[r]} para ver ${r === 365 ? "12 meses" : `${r} días`} de estadísticas.`}>
+                  {RANGE_LABEL[r]}
+                </LockedHint>
+              ),
+            )}
           </nav>
         }
       />
@@ -76,18 +89,13 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
             </div>
           </dl>
         </Panel>
-        <Panel title={`Visitas por día, últimos ${range} días`}>
-          <div className="flex h-36 items-end gap-[2px]" role="img" aria-label={`Visitas por día, últimos ${range} días`}>
-            {series.map((d) => (
-              <div key={d.date} className="flex h-full flex-1 flex-col justify-end" title={`${dayFmt.format(new Date(d.date + "T12:00:00"))}: ${d.views} visitas, ${d.orders} pedidos`}>
-                <div className={cn("rounded-t-[2px]", d.views ? "bg-spaceBlue" : "bg-cloud")} style={{ height: `${Math.max(4, (d.views / maxViews) * 100)}%` }} />
-              </div>
-            ))}
-          </div>
-          <p className="mt-2 text-xs text-muted-foreground">
-            {views ? `Tu mejor día fue el ${dayFmt.format(new Date(best.date + "T12:00:00"))}, con ${best.views} visitas.` : "Todavía no hay visitas en este periodo. Comparte tu link para empezar."} Un pedido enviado es cuando alguien toca “Mandar pedido por WhatsApp”.
-          </p>
+        <div data-tour="stats-chart">
+        <Panel title={`Visitas por día, ${range === 365 ? "últimos 12 meses" : `últimos ${range} días`}`}>
+          <VisitsChart series={series} label={`Visitas por día, últimos ${range} días`} />
+          <p className="mt-2 text-xs text-muted-foreground">Un pedido enviado es cuando alguien toca “Mandar pedido por WhatsApp”.</p>
         </Panel>
+        </div>
+        <div data-tour="stats-sales">
         <Panel title="Ventas registradas">
           {sales.length === 0 ? (
             <p className="text-sm text-muted-foreground">Cuando registres una venta con “Vendí” en tus productos, aquí verás cuántas piezas y cuánto vendiste.</p>
@@ -136,6 +144,7 @@ export default async function StatsPage({ searchParams }: { searchParams: Promis
             </>
           )}
         </Panel>
+        </div>
         <Panel title="Productos más vistos">
           {top.length === 0 ? (
             <p className="text-sm text-muted-foreground">Cuando alguien abra tus productos, aquí verás cuáles llaman más la atención.</p>

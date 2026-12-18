@@ -21,6 +21,9 @@ interface Preview {
   alreadyExist: number;
   repeatedInFile: number;
   overLimit: number;
+  overLimitRows: number[];
+  used: { products: number; categories: number };
+  planName: string;
   withoutCategoryByLimit: number;
   limits: { products: number; categories: number };
 }
@@ -159,8 +162,12 @@ export function ImportSheet({ open, onOpenChange, hasProducts }: { open: boolean
                   <ul className="space-y-1 rounded-xl bg-[#FEF3E2] px-4 py-3 text-sm text-[#7C2D12]">
                     {p.alreadyExist > 0 && <li>{plural(p.alreadyExist, "producto ya existe", "productos ya existen")} en tu catálogo y no se importa{p.alreadyExist === 1 ? "" : "n"}.</li>}
                     {p.repeatedInFile > 0 && <li>{plural(p.repeatedInFile, "fila repite", "filas repiten")} un nombre del mismo archivo; solo entra la primera.</li>}
-                    {p.overLimit > 0 && <li>{plural(p.overLimit, "producto no cabe", "productos no caben")}: tu plan gratis permite {p.limits.products}. Borra algunos o quita filas del archivo.</li>}
-                    {p.withoutCategoryByLimit > 0 && <li>{plural(p.withoutCategoryByLimit, "producto queda", "productos quedan")} sin categoría: tu plan gratis permite {p.limits.categories} categorías.</li>}
+                    {p.overLimit > 0 && (
+                      <li>
+                        <strong>{plural(p.overLimit, "producto no cabe", "productos no caben")} en tu plan {p.planName}.</strong> Tienes {p.used.products} de {p.limits.products} y caben {Math.max(0, p.limits.products - p.used.products)} más: solo se importan los primeros. Se omiten las filas {p.overLimitRows.slice(0, 8).join(", ")}{p.overLimit > 8 ? ` y ${p.overLimit - 8} más` : ""}. Quita filas del archivo, borra productos o cambia de plan para importarlos todos.
+                      </li>
+                    )}
+                    {p.withoutCategoryByLimit > 0 && <li><strong>{plural(p.withoutCategoryByLimit, "producto queda", "productos quedan")} sin categoría.</strong> Tu plan {p.planName} permite {p.limits.categories} categorías y ya usas {p.used.categories}{p.newCategories.length > 0 ? `; vamos a crear ${p.newCategories.length}` : ""}. Reduce las categorías distintas del archivo o cambia de plan.</li>}
                     {p.issues.length > 0 && (
                       <li>
                         {plural(p.issues.length, "fila tiene error y se omite", "filas tienen errores y se omiten")}:
@@ -176,7 +183,7 @@ export function ImportSheet({ open, onOpenChange, hasProducts }: { open: boolean
                 )}
 
                 <Button type="button" className="w-full" onClick={confirm} disabled={p.willCreate === 0 || busy !== null} loading={busy === "save"} loadingText="Importando…">
-                  Importar {p.willCreate > 0 ? plural(p.willCreate, "producto", "productos") : ""}
+                  Importar {p.willCreate > 0 ? plural(p.willCreate, "producto", "productos") : ""}{p.overLimit > 0 && p.willCreate > 0 ? ` (se omiten ${p.overLimit})` : ""}
                 </Button>
               </div>
             )}
