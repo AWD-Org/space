@@ -1,3 +1,4 @@
+import { DeleteAccount } from "@/components/admin/delete-account";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
@@ -104,6 +105,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
           {page * PAGE < rows.length ? <AdminLink className="inline-flex min-h-11 items-center font-medium text-blueInk hover:underline" href={href({ p: String(page + 1) })}>Siguiente →</AdminLink> : <span />}
         </nav>
       )}
+      <DeleteAccount />
     </>
   );
 }

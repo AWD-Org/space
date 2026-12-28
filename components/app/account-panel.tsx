@@ -11,7 +11,7 @@ import { Field } from "@/components/ui/field";
 import { safe } from "@/lib/client/safe-action";
 import { SUPPORT_EMAIL } from "@/lib/site";
 import { authErrorMessage, changeDisplayName, changePassword, hasPasswordLogin, signOut } from "@/lib/firebase/client";
-import { deleteAccount, pauseStore, resumeStore } from "@/lib/actions/account";
+import { pauseStore, resumeStore } from "@/lib/actions/account";
 import { PAUSE_OPTIONS } from "@/lib/account-options";
 import { Panel } from "./shell";
 
@@ -159,12 +159,11 @@ export function AccountPanel({ name, email, emailVerified, pausedUntil }: { name
   );
 }
 
-/** Cierre de cuenta: primero se ofrece pausar; eliminar queda al final, en dos pasos y con confirmación escrita. */
+/** Cierre de cuenta: el usuario puede pausar su tienda; eliminar la cuenta se pide por correo. */
 function CloseAccount({ pausedUntil }: { pausedUntil: number | null }) {
   const router = useRouter();
-  const [step, setStep] = React.useState<0 | 1 | 2>(0);
-  const [busy, setBusy] = React.useState<number | "resume" | "delete" | null>(null);
-  const [phrase, setPhrase] = React.useState("");
+  const [step, setStep] = React.useState<0 | 1>(0);
+  const [busy, setBusy] = React.useState<number | "resume" | null>(null);
   const paused = pausedUntil !== null && pausedUntil > Date.now();
 
   async function pause(days: number) {
@@ -184,17 +183,6 @@ function CloseAccount({ pausedUntil }: { pausedUntil: number | null }) {
     toast.success("Tu tienda volvió a tomar pedidos.");
     router.refresh();
   }
-  async function remove() {
-    setBusy("delete");
-    const res = await safe(() => deleteAccount(phrase));
-    if (!res.ok) {
-      setBusy(null);
-      return toast.error(res.error);
-    }
-    await signOut();
-    window.location.href = "/?cuenta=eliminada";
-  }
-
   if (paused)
     return (
       <Panel title="Tienda en pausa">
@@ -226,30 +214,10 @@ function CloseAccount({ pausedUntil }: { pausedUntil: number | null }) {
             <Button variant="ghost" size="sm" onClick={() => setStep(0)}>
               Mejor me quedo
             </Button>
-            <button type="button" onClick={() => setStep(2)} className="inline-flex min-h-11 items-center text-xs text-muted-foreground underline underline-offset-2 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-              Prefiero eliminar mi cuenta
-            </button>
           </div>
-        </Panel>
-      )}
-      {step === 2 && (
-        <Panel title="Eliminar mi cuenta">
-          <p className="text-sm text-muted-foreground">
-            Se borran para siempre tu tienda, tus productos, categorías, fotos y estadísticas, y tu link queda libre para otras personas. No se puede deshacer.
+          <p className="mt-3 text-xs text-muted-foreground">
+            Si prefieres eliminar tu cuenta, escríbenos a <a className="underline underline-offset-2" href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a> desde el correo de tu cuenta.
           </p>
-          <div className="mt-4 space-y-3">
-            <Field label="Escribe ELIMINAR para confirmar" htmlFor="acc-del">
-              <Input id="acc-del" value={phrase} onChange={(e) => setPhrase(e.target.value)} autoComplete="off" autoCapitalize="characters" />
-            </Field>
-            <div className="flex flex-wrap gap-3">
-              <Button variant="ink" size="sm" onClick={remove} disabled={phrase.trim().toUpperCase() !== "ELIMINAR"} loading={busy === "delete"}>
-                Eliminar para siempre
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => setStep(1)}>
-                Volver
-              </Button>
-            </div>
-          </div>
         </Panel>
       )}
     </div>
