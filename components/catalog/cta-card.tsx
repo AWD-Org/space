@@ -58,7 +58,6 @@ export function CtaCard({ slug, show }: { slug: string; show: string }) {
             Crear mi catálogo gratis
             <ArrowRight className="h-4 w-4" aria-hidden />
           </a>
-          <p className="mt-2 text-center text-sm text-muted-foreground">Se abre en otra pestaña, sin interrumpir tu navegación.</p>
         </div>
       </aside>
     </div>
