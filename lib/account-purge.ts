@@ -2,30 +2,22 @@ import "server-only";
 import { getStripe } from "@/lib/billing/stripe";
 import { getDb } from "@/lib/db";
 import { isLocalMode } from "@/lib/env";
+import { superAdminEmails } from "@/lib/admin";
 import { categoriesPath, getStore, listProducts, productsPath, salesPath, slugPath, statsPath, storePath } from "@/lib/data/queries";
 import { removeAllUserImages, removeImages } from "@/lib/storage/server";
 import type { Store } from "@/lib/types";
 import { refreshStore, UserError } from "@/lib/actions/helpers";
 
-export type AccountRef = { uid: string; email: string; name: string | null };
+/** Tiendas que nunca se borran desde el panel (la tienda de demos de Amoxtli). */
+export const PROTECTED_SLUGS = ["amoxtli-store"];
 
-/** Busca una cuenta por correo. Con Firebase, en Authentication; en modo local, entre las tiendas. */
-export async function findAccountByEmail(email: string): Promise<AccountRef | null> {
-  const e = email.trim().toLowerCase();
-  if (!isLocalMode) {
-    const { adminAuth } = await import("@/lib/firebase/admin");
-    try {
-      const u = await adminAuth().getUserByEmail(e);
-      return { uid: u.uid, email: (u.email ?? e).toLowerCase(), name: u.displayName ?? null };
-    } catch (err) {
-      if ((err as { code?: string })?.code === "auth/user-not-found") return null;
-      throw err;
-    }
-  }
-  const db = await getDb();
-  const stores = await db.list<Store>("stores", { limit: 2000 });
-  const s = stores.find((x) => (x.ownerEmail ?? "").toLowerCase() === e);
-  return s ? { uid: s.id, email: e, name: s.name } : null;
+/** Por qué una cuenta no se puede borrar desde el panel (o null si se puede). */
+export function deleteBlockReason(adminUid: string, ref: { uid: string; email: string }, store: Store | null): string | null {
+  if (ref.uid === adminUid || superAdminEmails().includes(ref.email.toLowerCase())) return "Es una cuenta de superadmin: no se puede eliminar desde el panel.";
+  if (store && PROTECTED_SLUGS.includes(store.slug)) return "Es la tienda de Amoxtli (demos y publicidad): está protegida.";
+  const sub = store?.subscription;
+  if (sub && sub.status === "active" && !sub.courtesy) return "Tiene una suscripción de pago activa. Cancélala primero.";
+  return null;
 }
 
 /**
