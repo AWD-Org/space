@@ -65,7 +65,7 @@ export default function PrivacyPage() {
 
       <h2>Tus derechos ARCO</h2>
       <p>
-        Puedes solicitar el acceso, la rectificación, la cancelación o la oposición al tratamiento de tus datos (derechos ARCO), escribiendo a {SUPPORT_EMAIL} desde el correo de tu cuenta. Responderemos en un máximo de 20 días hábiles. También puedes pausar o eliminar tu cuenta y tu catálogo tú mismo desde Mi cuenta, en el panel.
+        Puedes solicitar el acceso, la rectificación, la cancelación o la oposición al tratamiento de tus datos (derechos ARCO), escribiendo a {SUPPORT_EMAIL} desde el correo de tu cuenta. Responderemos en un máximo de 20 días hábiles. También puedes pausar tu tienda tú mismo desde Mi cuenta, en el panel. Para eliminar tu cuenta y tu catálogo, escríbenos y lo hacemos nosotros.
       </p>
 
       <h2>Autoridad</h2>
