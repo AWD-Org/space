@@ -10,8 +10,9 @@ import { Select } from "@/components/ui/select";
 import { Segmented } from "@/components/ui/segmented";
 import { Switch } from "@/components/ui/switch";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { useReauth } from "@/components/admin/reauth";
-import { setCustomPlan, setLimits, setStoreState, setSubscription } from "@/lib/actions/admin";
+import { deleteAccountAsAdmin, setCustomPlan, setLimits, setStoreState, setSubscription } from "@/lib/actions/admin";
 import { PLAN_OPTIONS, STATUS_LABEL, STATUS_STYLE, fmtDate } from "@/lib/admin-labels";
 import { toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
@@ -35,10 +36,14 @@ export type AdminUser = {
   limits: { products: string; categories: string; imagesPerProduct: string };
   /** Plan a la medida asignado a la tienda. */
   customPlan: "" | "galaxia";
+  /** Correo del dueño (se pide escribirlo para confirmar el borrado). */
+  email: string;
+  /** Motivo por el que la cuenta no se puede eliminar, si lo hay. */
+  deleteBlocked: string | null;
 };
 
 /** Cada acción tiene su llave: así solo el botón que se tocó muestra el spinner y el resto queda bloqueado. */
-type Key = "plan" | "courtesy" | "manual" | "limits" | "orders" | "pause" | "publish";
+type Key = "plan" | "courtesy" | "manual" | "limits" | "orders" | "pause" | "publish" | "delete";
 type Exec = (key: Key, fn: () => Promise<ActionResult>, okMessage: string) => Promise<boolean>;
 
 const BILLING_LABEL = { monthly: "Mensual", annual: "Anual" } as const;
@@ -110,6 +115,38 @@ function ManualForm({ u, busy, locked, exec }: { u: AdminUser; busy: boolean; lo
   );
 }
 
+/** Confirmación del borrado de cuenta: hay que escribir el correo del dueño. En móvil sale desde abajo. */
+function DeleteAccountDialog({ u, open, onOpenChange, busy, exec }: { u: AdminUser; open: boolean; onOpenChange: (o: boolean) => void; busy: boolean; exec: Exec }) {
+  const [typed, setTyped] = React.useState("");
+  React.useEffect(() => {
+    if (!open) setTyped("");
+  }, [open]);
+  const matches = typed.trim().toLowerCase() === u.email.toLowerCase();
+  async function go() {
+    const ok = await exec("delete", () => deleteAccountAsAdmin(u.id, typed), "Cuenta eliminada.");
+    if (ok) onOpenChange(false);
+  }
+  return (
+    <Sheet open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
+      <SheetContent title={`¿Eliminar la cuenta de ${u.name}?`} description="Se borran para siempre la tienda, los productos, las categorías, las fotos, las estadísticas y el usuario. No se puede deshacer." side="bottom">
+        <div className="space-y-4 px-5 pb-safe pb-6 pt-5 sm:px-6">
+          <Field label={`Escribe ${u.email} para confirmar`} htmlFor={`del-${u.id}`}>
+            <Input id={`del-${u.id}`} type="email" inputMode="email" autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} disabled={busy} />
+          </Field>
+          <div className="flex flex-col gap-2 sm:flex-row-reverse">
+            <Button type="button" variant="danger" size="lg" className="w-full sm:w-auto" onClick={go} disabled={!matches} loading={busy} loadingText="Eliminando…">
+              Eliminar para siempre
+            </Button>
+            <Button type="button" variant="secondary" size="lg" className="w-full sm:w-auto" onClick={() => onOpenChange(false)} disabled={busy}>
+              Cancelar
+            </Button>
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
 /** Administración de una cuenta desde la tabla de usuarios: plan, suscripción, tienda y límites. */
 export function UserAdmin({ u }: { u: AdminUser }) {
   const router = useRouter();
@@ -117,6 +154,7 @@ export function UserAdmin({ u }: { u: AdminUser }) {
   const [open, setOpen] = React.useState(false);
   const [manualOpen, setManualOpen] = React.useState(false);
   const [confirm, setConfirm] = React.useState(false);
+  const [delOpen, setDelOpen] = React.useState(false);
   const [busy, setBusy] = React.useState<Key | null>(null);
   const [refreshing, setRefreshing] = React.useState<Key | null>(null);
   const [pending, startTransition] = React.useTransition();
@@ -286,9 +324,20 @@ export function UserAdmin({ u }: { u: AdminUser }) {
             </button>
             {manualOpen && <ManualForm key={manualKey} u={u} busy={loading("manual")} locked={locked} exec={exec} />}
           </section>
+
+          <Section title="Eliminar cuenta" description="Borra para siempre la tienda, los productos, las fotos, las estadísticas y el usuario. No se puede deshacer.">
+            {u.deleteBlocked ? (
+              <p className="text-sm text-muted-foreground">{u.deleteBlocked}</p>
+            ) : (
+              <Button size="sm" variant="danger" onClick={() => setDelOpen(true)} disabled={locked}>
+                Eliminar cuenta
+              </Button>
+            )}
+          </Section>
         </div>
       )}
       {dialog}
+      <DeleteAccountDialog u={u} open={delOpen} onOpenChange={setDelOpen} busy={loading("delete")} exec={exec} />
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}

@@ -3,14 +3,14 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { getDb } from "@/lib/db";
-import { requireAdminForAction, superAdminEmails } from "@/lib/admin";
+import { requireAdminForAction } from "@/lib/admin";
 import { ADMIN_TAG } from "@/lib/data/admin";
 import { getStore, storePath } from "@/lib/data/queries";
 import { parsePriceInput } from "@/lib/format";
 import { firstError, subscriptionSchema } from "@/lib/validators";
 import type { ActionResult, Store, Subscription } from "@/lib/types";
 import { enforcePlanLimits } from "@/lib/billing/enforce";
-import { findAccountByEmail, purgeAccount } from "@/lib/account-purge";
+import { deleteBlockReason, purgeAccount } from "@/lib/account-purge";
 import { refreshStore, run, UserError } from "./helpers";
 
 const ID = /^[A-Za-z0-9_-]{6,128}$/;
@@ -143,69 +143,22 @@ export async function refreshAdminData(): Promise<void> {
   revalidatePath("/admin", "layout");
 }
 
-/** Tiendas que nunca se borran desde el panel (la tienda de demos de Amoxtli). */
-const PROTECTED_SLUGS = ["amoxtli-store"];
-
-export type AccountPreview = {
-  uid: string;
-  email: string;
-  name: string | null;
-  store: { name: string; slug: string; status: "draft" | "published"; products: number; categories: number; planName: string; subStatus: string; courtesy: boolean } | null;
-  /** Si no es nulo, la cuenta no se puede borrar y este es el motivo. */
-  blocked: string | null;
-};
-
-const emailSchema = z.string().trim().toLowerCase().email("Escribe un correo válido.").max(254);
-
-/** Por qué una cuenta no se puede borrar desde aquí. */
-function blockReason(adminUid: string, ref: { uid: string; email: string }, store: Store | null): string | null {
-  if (ref.uid === adminUid || superAdminEmails().includes(ref.email)) return "Es una cuenta de superadmin: no se puede borrar desde el panel.";
-  if (store && PROTECTED_SLUGS.includes(store.slug)) return "Es la tienda de Amoxtli (demos y publicidad): está protegida.";
-  const sub = store?.subscription;
-  if (sub && sub.status === "active" && !sub.courtesy) return "Tiene una suscripción de pago activa. Cancélala primero.";
-  return null;
-}
-
-/** Muestra qué se borraría con un correo, sin borrar nada. */
-export async function lookupAccount(email: string): Promise<ActionResult<AccountPreview>> {
-  return run(async () => {
-    const admin = await requireAdminForAction();
-    const parsed = emailSchema.safeParse(email);
-    if (!parsed.success) throw new UserError(firstError(parsed.error));
-    const ref = await findAccountByEmail(parsed.data);
-    if (!ref) throw new UserError("No hay ninguna cuenta con ese correo.");
-    const store = await getStore(ref.uid);
-    const sub = store?.subscription;
-    return {
-      uid: ref.uid,
-      email: ref.email,
-      name: ref.name,
-      store: store
-        ? { name: store.name, slug: store.slug, status: store.status, products: store.counts?.products ?? 0, categories: store.counts?.categories ?? 0, planName: sub?.planName ?? "Satélite", subStatus: sub?.status ?? "free", courtesy: !!sub?.courtesy }
-        : null,
-      blocked: blockReason(admin.uid, ref, store),
-    };
-  });
-}
-
 /**
  * Borra para siempre una cuenta: tienda, productos, categorías, fotos, estadísticas y el usuario.
- * Exige el código 2FA reciente y que se escriba el correo exacto. Queda anotado en el registro del admin.
+ * Exige el código 2FA reciente y que se escriba el correo del dueño. Queda anotado en el registro del admin.
  */
-export async function deleteAccountAsAdmin(email: string, confirmEmail: string): Promise<ActionResult> {
+export async function deleteAccountAsAdmin(storeId: string, confirmEmail: string): Promise<ActionResult> {
   return run(async () => {
     const admin = await requireAdminForAction({ fresh: true });
-    const parsed = emailSchema.safeParse(email);
-    if (!parsed.success) throw new UserError(firstError(parsed.error));
-    if (confirmEmail.trim().toLowerCase() !== parsed.data) throw new UserError("El correo de confirmación no coincide.");
-    const ref = await findAccountByEmail(parsed.data);
-    if (!ref) throw new UserError("No hay ninguna cuenta con ese correo.");
-    const store = await getStore(ref.uid);
-    const reason = blockReason(admin.uid, ref, store);
+    const store = await target(storeId);
+    const email = (store.ownerEmail ?? "").trim().toLowerCase();
+    if (!email) throw new UserError("Esta cuenta no tiene correo registrado.");
+    if (confirmEmail.trim().toLowerCase() !== email) throw new UserError("El correo de confirmación no coincide.");
+    const reason = deleteBlockReason(admin.uid, { uid: store.id, email }, store);
     if (reason) throw new UserError(reason);
     // El registro se escribe antes de borrar: si algo falla a medias, queda constancia de qué se intentó.
-    await audit(admin.email!, ref.uid, "deleteAccount", { email: ref.email, name: store?.name ?? ref.name, slug: store?.slug ?? null, products: store?.counts?.products ?? 0 });
-    await purgeAccount(ref.uid);
+    await audit(admin.email!, store.id, "deleteAccount", { email, name: store.name, slug: store.slug, products: store.counts?.products ?? 0 });
+    await purgeAccount(store.id);
     revalidateTag(ADMIN_TAG);
     revalidatePath("/admin", "layout");
     return undefined;
