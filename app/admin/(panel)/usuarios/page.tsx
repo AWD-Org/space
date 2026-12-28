@@ -1,7 +1,7 @@
-import { DeleteAccount } from "@/components/admin/delete-account";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
+import { deleteBlockReason } from "@/lib/account-purge";
 import { getAllStores, getPlatformStats, effectiveSub } from "@/lib/data/admin";
 import { formatPrice, centsToInput } from "@/lib/format";
 import { PageHeader, Panel } from "@/components/app/shell";
@@ -21,7 +21,7 @@ const usesBrand = (s: { name: string; slug: string; ownerEmail?: string | null }
   brandProblem(s.name, s.ownerEmail) !== null || brandProblem(s.slug, s.ownerEmail) !== null;
 
 export default async function AdminUsers({ searchParams }: { searchParams: Promise<{ q?: string; estado?: string; p?: string }> }) {
-  await requireAdmin();
+  const admin = await requireAdmin();
   const { q = "", estado = "todas", p = "1" } = await searchParams;
   const [stores, stats] = await Promise.all([getAllStores(), getPlatformStats(30)]);
   const views30 = new Map(stats.perStore.map((t) => [t.id, t.views]));
@@ -90,7 +90,7 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
                         )}
                       </p>
                     </div>
-                    <UserAdmin u={{ id: s.id, name: s.name, slug: s.slug, status: s.status, isOpen: s.isOpen, planName: sub.planName, subStatus: sub.status, renewsOn: toInputDate(sub.renewsAt), amount: sub.amountCents ? centsToInput(sub.amountCents) : "", note: sub.note, billing: sub.billing ?? "", courtesy: !!sub.courtesy, pausedUntil: typeof s.pausedUntil === "number" && s.pausedUntil > Date.now() ? s.pausedUntil : null, customPlan: s.customPlan === "galaxia" ? "galaxia" : "", limits: { products: String(s.limitOverrides?.products ?? ""), categories: String(s.limitOverrides?.categories ?? ""), imagesPerProduct: String(s.limitOverrides?.imagesPerProduct ?? "") } }} />
+                    <UserAdmin u={{ id: s.id, name: s.name, slug: s.slug, status: s.status, isOpen: s.isOpen, planName: sub.planName, subStatus: sub.status, renewsOn: toInputDate(sub.renewsAt), amount: sub.amountCents ? centsToInput(sub.amountCents) : "", note: sub.note, billing: sub.billing ?? "", courtesy: !!sub.courtesy, pausedUntil: typeof s.pausedUntil === "number" && s.pausedUntil > Date.now() ? s.pausedUntil : null, customPlan: s.customPlan === "galaxia" ? "galaxia" : "", email: s.ownerEmail ?? "", deleteBlocked: s.ownerEmail ? deleteBlockReason(admin.uid, { uid: s.id, email: s.ownerEmail }, s) : "Esta cuenta no tiene correo registrado.", limits: { products: String(s.limitOverrides?.products ?? ""), categories: String(s.limitOverrides?.categories ?? ""), imagesPerProduct: String(s.limitOverrides?.imagesPerProduct ?? "") } }} />
                   </div>
                 </li>
               );
@@ -105,7 +105,6 @@ export default async function AdminUsers({ searchParams }: { searchParams: Promi
           {page * PAGE < rows.length ? <AdminLink className="inline-flex min-h-11 items-center font-medium text-blueInk hover:underline" href={href({ p: String(page + 1) })}>Siguiente →</AdminLink> : <span />}
         </nav>
       )}
-      <DeleteAccount />
     </>
   );
 }
