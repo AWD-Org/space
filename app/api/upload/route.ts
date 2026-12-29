@@ -96,7 +96,9 @@ export async function POST(req: NextRequest) {
   // Tope diario de subidas para evitar abuso del almacenamiento.
   const dayPath = `${statsPath(user.uid)}/${todayKey()}`;
   const day = await db.get<{ uploads?: number }>(dayPath);
-  if ((day?.uploads ?? 0) >= 80) {
+  // Las cuentas con plan a la medida (Galaxia) cargan catálogos de más de mil productos: su tope es mayor.
+  const dailyCap = store.customPlan === "galaxia" ? 1500 : 80;
+  if ((day?.uploads ?? 0) >= dailyCap) {
     return NextResponse.json({ ok: false, error: "Subiste muchas fotos hoy. Vuelve a intentarlo mañana." }, { status: 429 });
   }
   await db.set(dayPath, { date: todayKey(), uploads: increment(1) }, { merge: true });
